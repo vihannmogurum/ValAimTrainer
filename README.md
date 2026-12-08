@@ -55,33 +55,81 @@ Every gameplay constant is centralized in [`config/game_config.json`](config/gam
 
 ---
 
-## Build & Run Instructions
+## Installation & Setup Guide
 
-### Prerequisites
-- Windows 10 / 11 (x64) with DX12 or Vulkan GPU driver
-- Rust toolchain (`1.95+` / MSVC build tools)
+### 1. Prerequisites (Windows 10 / 11 x64)
 
-### Build, Test & Launch
+- **GPU Driver:** DirectX 12 or Vulkan-capable GPU with current drivers.
+- **Git:** [Download Git for Windows](https://git-scm.com/download/win) (or install via `winget install Git.Git`).
+- **MSVC C++ Build Tools:** Required on Windows for linking Rust binaries and compiling the bundled SQLite engine (`rusqlite`).
+  - Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **Desktop development with C++** workload (MSVC v143+ toolset and Windows 10/11 SDK).
+- **Rust Toolchain (`1.85+`, Rust 2024 edition):**
+  - Install via [rustup.rs](https://rustup.rs/) or PowerShell:
+    ```powershell
+    winget install Rustlang.Rustup
+    rustup default stable
+    rustc --version
+    ```
+  - Ensure `rustc --version` reports **1.85.0 or newer**.
+
+### 2. Clone the Repository
+
 ```powershell
-# Run full test suite & clippy lint gate
+git clone https://github.com/vihannmogurum/ValAimTrainer.git
+cd ValAimTrainer
+```
+
+### 3. Build & Launch
+
+> [!IMPORTANT]
+> Run the binary from the **repository root** (`ValAimTrainer/`). At startup, the trainer reads [`config/game_config.json`](config/game_config.json), creates/opens `./data/progression.db`, and scans `./assets/overrides/audio/` using paths relative to the working directory.
+
+```powershell
+# Build the optimized release binary (thin-LTO, stripped)
+cargo build --release
+
+# Launch directly from the repository root
+.\target\release\val-aim-trainer.exe
+
+# Or build and run in one command
+cargo run --release
+```
+
+<details>
+<summary>Optional: Verify Tests, Lint Gate & Quick Smoke Launch</summary>
+
+```powershell
+# Run clippy lint gate and full unit + zero-allocation test suite
 cargo clippy -- -D warnings
 cargo test
 cargo test --release
 
-# Build optimized release binary (<= 25 MB, stripped thin-LTO)
-cargo build --release
-
-# Launch the trainer
-cargo run --release
+# Optional short-lived window/GPU smoke launch (exits cleanly after 30 frames)
+cargo run --release -- --smoke-exit-after 30
 ```
+
+</details>
+
+### 4. Updating to Latest Changes
+
+```powershell
+git pull origin main
+cargo build --release
+```
+
+### Troubleshooting
+
+- **`link.exe` not found / MSVC linker error:** Re-run the Visual Studio Installer and confirm **Desktop development with C++** is checked, then open a new terminal.
+- **`Config load error` on startup:** Ensure your terminal's working directory is the cloned `ValAimTrainer` folder containing `config/game_config.json` (avoid moving `val-aim-trainer.exe` on its own without `config/`).
+- **Edition `2024` compiler error:** Update Rust via `rustup update stable`.
 
 ### Controls
 - **Click Viewport:** Capture raw mouse (`Locked` / `Confined`)
-- **ESC:** Release mouse & open Settings / Drill / Analytics Menu
+- **ESC:** Release mouse & open Pause / Settings / Navigation Menu
 - **W / A / S / D:** Move | **Shift:** Walk | **Ctrl:** Crouch | **Space:** Jump
 - **1 / 2 / 3 / 4:** Vandal / Phantom / Sheriff / Operator
-- **Left Click:** Fire | **Right Click:** ADS / Dual-Zoom Scope | **R:** Reload
-- **F2:** Reset current drill & position
+- **Left Click:** Fire | **Right Click:** ADS / Dual-Zoom Scope (`2.5x` / `5.0x` on Operator) | **R:** Reload
+- **F2:** Reset current drill & position | **F3:** Cycle bot movement (`Static` / `Strafe` / `Peeks`)
 
 ---
 
