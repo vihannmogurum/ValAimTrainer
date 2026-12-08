@@ -1,0 +1,41 @@
+# Local snapshots & backup archives
+/v2.zip
+/1proj/
+*.zip
+*.7z
+*.tar.gz
+
+# Rust / Cargo build outputs (keep Cargo.lock tracked for binary crate)
+/target/
+**/*.rs.bk
+*.pdb
+
+# Runtime player progression & local SQLite state
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Optional user-supplied audio overrides (keeps README.txt tracked)
+assets/overrides/audio/*.wav
+
+# Environment, logs, and temporary files
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+
+# Editor / IDE & OS metadata
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+*~
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

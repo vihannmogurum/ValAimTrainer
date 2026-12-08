@@ -1,0 +1,809 @@
+{
+  "schema_version": 1,
+  "camera": {
+    "yaw_deg_per_count": {
+      "value": 0.07,
+      "unit": "deg/count",
+      "source_url": "https://www.mouse-sensitivity.com/updates/updates/valorant-r3246/",
+      "verified": true
+    },
+    "pitch_deg_per_count": {
+      "value": 0.07,
+      "unit": "deg/count",
+      "source_url": "https://www.mouse-sensitivity.com/updates/updates/valorant-r3246/",
+      "verified": true
+    },
+    "pitch_clamp_deg": {
+      "value": 89.0,
+      "unit": "deg",
+      "source_url": "https://www.mouse-sensitivity.com/updates/updates/valorant-r3246/",
+      "verified": true
+    },
+    "base_hfov_deg": {
+      "value": 103.0,
+      "unit": "deg",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-0-49/",
+      "verified": true
+    },
+    "reference_aspect_ratio": {
+      "value": 1.7777777777777777,
+      "unit": "width/height",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-0-49/",
+      "verified": true
+    }
+  },
+  "simulation": {
+    "tick_rate_hz": {
+      "value": 128.0,
+      "unit": "Hz",
+      "source_url": "https://technology.riotgames.com/news/peeking-valorants-netcode",
+      "verified": true
+    }
+  },
+  "agent": {
+    "standing_height_m": {
+      "value": 1.80,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": true
+    },
+    "standing_eye_height_m": {
+      "value": 1.64,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": true
+    },
+    "crouch_height_m": {
+      "value": 1.28,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    },
+    "crouch_eye_height_m": {
+      "value": 1.10,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    },
+    "collision_radius_m": {
+      "value": 0.27,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "head_center_height_m": {
+      "value": 1.64,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "head_radius_m": {
+      "value": 0.11,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "neck_center_height_m": {
+      "value": 1.505,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "neck_radius_m": {
+      "value": 0.065,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "torso_bottom_m": {
+      "value": 0.88,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "torso_top_m": {
+      "value": 1.48,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "torso_radius_m": {
+      "value": 0.22,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "leg_top_m": {
+      "value": 0.88,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "leg_bottom_m": {
+      "value": 0.00,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "leg_radius_m": {
+      "value": 0.085,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Agents",
+      "verified": false
+    },
+    "crouch_head_offset_m": {
+      "value": -0.54,
+      "unit": "m",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    }
+  },
+  "movement": {
+    "knife_run_speed_mps": {
+      "value": 6.75,
+      "unit": "m/s",
+      "source_url": "https://valorant-api.com/v1/weapons",
+      "verified": true
+    },
+    "walk_speed_ratio_of_run": {
+      "value": 0.550,
+      "unit": "ratio",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": true
+    },
+    "crouch_speed_ratio_of_run": {
+      "value": 0.440,
+      "unit": "ratio",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": true
+    },
+    "deadzone_speed_ratio": {
+      "value": 0.275,
+      "unit": "ratio",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
+      "verified": true
+    },
+    "gravity_mps2": {
+      "value": 21.0,
+      "unit": "m/s^2",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    },
+    "jump_velocity_mps": {
+      "value": 7.10,
+      "unit": "m/s",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    },
+    "ground_accel_per_sec": {
+      "value": 44.0,
+      "unit": "m/s^2",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
+      "verified": true
+    },
+    "friction_decay_per_sec": {
+      "value": 0.5,
+      "unit": "1/s",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": true
+    },
+    "release_brake_per_sec": {
+      "value": 7.0,
+      "unit": "1/s",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": true
+    },
+    "counter_strafe_extra_brake_per_sec": {
+      "value": 2.4,
+      "unit": "1/s",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": true
+    },
+    "air_accel_mps2": {
+      "value": 12.0,
+      "unit": "m/s^2",
+      "source_url": "https://valorant.fandom.com/wiki/Movement",
+      "verified": false
+    },
+    "tagging_slow_percent": {
+      "value": 70.0,
+      "unit": "%",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-1-02/",
+      "verified": true
+    },
+    "tagging_duration_sec": {
+      "value": 0.45,
+      "unit": "s",
+      "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-1-02/",
+      "verified": false
+    }
+  },
+  "weapons": {
+    "vandal": {
+      "fire_rate_rps": {
+        "value": 9.75,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_fire_rate_rps": {
+        "value": 8.775,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "magazine_size": {
+        "value": 25.0,
+        "unit": "rounds",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "run_speed_multiplier": {
+        "value": 0.80,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_run_speed_multiplier": {
+        "value": 0.608,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "equip_time_sec": {
+        "value": 1.0,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "reload_time_sec": {
+        "value": 2.5,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "first_shot_inaccuracy_deg": {
+        "value": 0.25,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_first_shot_inaccuracy_deg": {
+        "value": 0.1575,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "crouch_spread_multiplier": {
+        "value": 0.85,
+        "unit": "ratio",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": false
+      },
+      "zoom_factor": {
+        "value": 1.25,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "secondary_zoom_factor": {
+        "value": 1.25,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "recoil_recovery_sec": {
+        "value": 0.375,
+        "unit": "s",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": true
+      },
+      "firing_error_per_shot_deg": {
+        "value": 0.55,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": false
+      },
+      "max_firing_error_deg": {
+        "value": 4.25,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": false
+      },
+      "move_inaccuracy_max_deg": {
+        "value": 6.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": true
+      },
+      "deadzone_speed_ratio": {
+        "value": 0.275,
+        "unit": "ratio",
+        "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
+        "verified": true
+      },
+      "crouch_move_error_deg": {
+        "value": 0.80,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": true
+      },
+      "walk_error_deg": {
+        "value": 3.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": true
+      },
+      "run_error_deg": {
+        "value": 6.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": true
+      },
+      "air_error_deg": {
+        "value": 10.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": false
+      },
+      "recoil_pitch_kick_deg": {
+        "value": 0.42,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Vandal",
+        "verified": false
+      },
+      "damage_ranges": [
+        {
+          "range_start_m": { "value": 0.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 50.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 160.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 40.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 34.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        }
+      ]
+    },
+    "phantom": {
+      "fire_rate_rps": {
+        "value": 11.0,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_fire_rate_rps": {
+        "value": 9.9,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "magazine_size": {
+        "value": 30.0,
+        "unit": "rounds",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "run_speed_multiplier": {
+        "value": 0.80,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_run_speed_multiplier": {
+        "value": 0.608,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "equip_time_sec": {
+        "value": 1.0,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "reload_time_sec": {
+        "value": 2.5,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "first_shot_inaccuracy_deg": {
+        "value": 0.20,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_first_shot_inaccuracy_deg": {
+        "value": 0.11,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "crouch_spread_multiplier": {
+        "value": 0.85,
+        "unit": "ratio",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": false
+      },
+      "zoom_factor": {
+        "value": 1.25,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "secondary_zoom_factor": {
+        "value": 1.25,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "recoil_recovery_sec": {
+        "value": 0.35,
+        "unit": "s",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": true
+      },
+      "firing_error_per_shot_deg": {
+        "value": 0.42,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": false
+      },
+      "max_firing_error_deg": {
+        "value": 3.40,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": false
+      },
+      "move_inaccuracy_max_deg": {
+        "value": 6.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": true
+      },
+      "deadzone_speed_ratio": {
+        "value": 0.275,
+        "unit": "ratio",
+        "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
+        "verified": true
+      },
+      "crouch_move_error_deg": {
+        "value": 0.80,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": true
+      },
+      "walk_error_deg": {
+        "value": 3.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": true
+      },
+      "run_error_deg": {
+        "value": 6.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": true
+      },
+      "air_error_deg": {
+        "value": 10.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": false
+      },
+      "recoil_pitch_kick_deg": {
+        "value": 0.34,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Phantom",
+        "verified": false
+      },
+      "damage_ranges": [
+        {
+          "range_start_m": { "value": 0.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 20.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 156.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 39.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 33.15, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        },
+        {
+          "range_start_m": { "value": 20.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 50.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 140.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 35.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 29.75, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        }
+      ]
+    },
+    "sheriff": {
+      "fire_rate_rps": {
+        "value": 4.0,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_fire_rate_rps": {
+        "value": 4.0,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "magazine_size": {
+        "value": 6.0,
+        "unit": "rounds",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "run_speed_multiplier": {
+        "value": 0.80,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_run_speed_multiplier": {
+        "value": 0.80,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "equip_time_sec": {
+        "value": 1.0,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "reload_time_sec": {
+        "value": 2.25,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "first_shot_inaccuracy_deg": {
+        "value": 0.25,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_first_shot_inaccuracy_deg": {
+        "value": 0.25,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "crouch_spread_multiplier": {
+        "value": 0.76,
+        "unit": "ratio",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "zoom_factor": {
+        "value": 1.0,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "secondary_zoom_factor": {
+        "value": 1.0,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "recoil_recovery_sec": {
+        "value": 0.525,
+        "unit": "s",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "firing_error_per_shot_deg": {
+        "value": 1.35,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "max_firing_error_deg": {
+        "value": 4.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "move_inaccuracy_max_deg": {
+        "value": 3.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "deadzone_speed_ratio": {
+        "value": 0.275,
+        "unit": "ratio",
+        "source_url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
+        "verified": true
+      },
+      "crouch_move_error_deg": {
+        "value": 0.40,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "walk_error_deg": {
+        "value": 1.20,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "run_error_deg": {
+        "value": 3.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "air_error_deg": {
+        "value": 8.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "recoil_pitch_kick_deg": {
+        "value": 1.15,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Sheriff",
+        "verified": false
+      },
+      "damage_ranges": [
+        {
+          "range_start_m": { "value": 0.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 30.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 159.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 55.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 46.75, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        },
+        {
+          "range_start_m": { "value": 30.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 50.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 145.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 50.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 42.5, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        }
+      ]
+    },
+    "operator": {
+      "fire_rate_rps": {
+        "value": 0.6,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_fire_rate_rps": {
+        "value": 0.6,
+        "unit": "rounds/s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "magazine_size": {
+        "value": 5.0,
+        "unit": "rounds",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "run_speed_multiplier": {
+        "value": 0.76,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_run_speed_multiplier": {
+        "value": 0.5472,
+        "unit": "ratio",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "equip_time_sec": {
+        "value": 1.5,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "reload_time_sec": {
+        "value": 3.7,
+        "unit": "s",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "first_shot_inaccuracy_deg": {
+        "value": 5.0,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "ads_first_shot_inaccuracy_deg": {
+        "value": 0.0,
+        "unit": "deg",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "crouch_spread_multiplier": {
+        "value": 0.85,
+        "unit": "ratio",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "zoom_factor": {
+        "value": 2.5,
+        "unit": "x",
+        "source_url": "https://valorant-api.com/v1/weapons",
+        "verified": true
+      },
+      "secondary_zoom_factor": {
+        "value": 5.0,
+        "unit": "x",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": true
+      },
+      "recoil_recovery_sec": {
+        "value": 1.667,
+        "unit": "s",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "firing_error_per_shot_deg": {
+        "value": 5.0,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "max_firing_error_deg": {
+        "value": 5.0,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "move_inaccuracy_max_deg": {
+        "value": 15.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "deadzone_speed_ratio": {
+        "value": 0.150,
+        "unit": "ratio",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": true
+      },
+      "crouch_move_error_deg": {
+        "value": 7.50,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "walk_error_deg": {
+        "value": 10.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "run_error_deg": {
+        "value": 15.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "air_error_deg": {
+        "value": 20.00,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "recoil_pitch_kick_deg": {
+        "value": 2.20,
+        "unit": "deg",
+        "source_url": "https://valorant.fandom.com/wiki/Operator",
+        "verified": false
+      },
+      "damage_ranges": [
+        {
+          "range_start_m": { "value": 0.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "range_end_m": { "value": 50.0, "unit": "m", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "head_damage": { "value": 255.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "body_damage": { "value": 150.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true },
+          "leg_damage": { "value": 120.0, "unit": "HP", "source_url": "https://valorant-api.com/v1/weapons", "verified": true }
+        }
+      ]
+    }
+  }
+}
