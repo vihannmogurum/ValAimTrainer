@@ -647,6 +647,7 @@ pub struct CrosshairErrorState {
     pub firing_error_deg: f32,
     pub is_ads: bool,
     pub is_sniper_scoped: bool,
+    pub scope_alpha: f32,
     pub pixels_per_degree: f32,
 }
 
@@ -704,7 +705,12 @@ pub fn render_crosshair(
     let cx_px = (screen_rect.center().x * ppp).round();
     let cy_px = (screen_rect.center().y * ppp).round();
 
-    if error.is_sniper_scoped {
+    let effective_scope_alpha = if error.is_sniper_scoped && error.scope_alpha <= 0.0 {
+        1.0
+    } else {
+        error.scope_alpha.clamp(0.0, 1.0)
+    };
+    if effective_scope_alpha > 0.01 {
         render_sniper_scope(
             painter,
             screen_rect,
@@ -712,8 +718,11 @@ pub fn render_crosshair(
             cy_px,
             inv_ppp,
             &profile.sniper,
+            effective_scope_alpha,
         );
-        return;
+        if error.is_sniper_scoped {
+            return;
+        }
     }
 
     let style = profile.active_reticle(error.is_ads);
@@ -840,10 +849,12 @@ fn render_sniper_scope(
     cy_px: f32,
     inv_ppp: f32,
     sniper: &SniperScopeStyle,
+    alpha_scale: f32,
 ) {
+    let a = alpha_scale.clamp(0.0, 1.0);
     let center = Pos2::new(cx_px * inv_ppp, cy_px * inv_ppp);
     let scope_radius = screen_rect.height() * 0.44;
-    let black = Color32::from_rgb(5, 7, 10);
+    let black = Color32::from_rgba_unmultiplied(5, 7, 10, (255.0 * a).round() as u8);
 
     // Outer vignette frame covering outside the circular scope aperture.
     let top_rect = Rect::from_min_max(
@@ -870,7 +881,7 @@ fn render_sniper_scope(
     painter.circle_stroke(center, scope_radius * 1.18, Stroke::new(scope_radius * 0.36, black));
 
     // Precision stadia lines aligned to exact pixel center.
-    let line_col = Color32::from_rgba_unmultiplied(15, 20, 25, 210);
+    let line_col = Color32::from_rgba_unmultiplied(15, 20, 25, (210.0 * a).round() as u8);
     draw_pixel_rect(
         painter,
         [
@@ -900,8 +911,8 @@ fn render_sniper_scope(
         let dot_size = (sniper.center_dot_thickness * sniper.scale).round().max(1.0);
         let half = (dot_size * 0.5).floor();
         let [r, g, b] = sniper.resolved_rgb();
-        let alpha = (sniper.center_dot_opacity * 255.0).round().clamp(0.0, 255.0) as u8;
-        let o_alpha = (sniper.outline_opacity * 255.0).round().clamp(0.0, 255.0) as u8;
+        let alpha = (sniper.center_dot_opacity * a * 255.0).round().clamp(0.0, 255.0) as u8;
+        let o_alpha = (sniper.outline_opacity * a * 255.0).round().clamp(0.0, 255.0) as u8;
         let outline = sniper
             .outlines
             .then_some((sniper.outline_thickness, Color32::from_rgba_unmultiplied(0, 0, 0, o_alpha)));

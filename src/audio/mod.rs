@@ -12,7 +12,7 @@ use thiserror::Error;
 use crate::sim::weapons::{FastRng, WeaponId};
 
 const MAX_ACTIVE_VOICES: usize = 16;
-const NUM_CLIPS: usize = 16;
+const NUM_CLIPS: usize = 18;
 
 #[derive(Debug, Error)]
 pub enum AudioError {
@@ -37,30 +37,31 @@ pub enum AudioError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum SoundClipId {
-    Vandal = 0,
-    Phantom = 1,
-    Sheriff = 2,
-    Operator = 3,
-    HeadshotDing = 4,
-    BodyHit = 5,
-    Kill1 = 6,
-    Kill2 = 7,
-    Kill3 = 8,
-    Kill4 = 9,
-    Kill5 = 10,
-    OperatorBolt = 11,
+    Rifle = 0,
+    Awp = 1,
+    Scout = 2,
+    HeadshotDing = 3,
+    BodyHit = 4,
+    Kill1 = 5,
+    Kill2 = 6,
+    Kill3 = 7,
+    Kill4 = 8,
+    Kill5 = 9,
+    AwpBolt = 10,
+    ScoutBolt = 11,
     ReloadMagOut = 12,
     ReloadMagIn = 13,
     ReloadBoltRack = 14,
     GridshotPop = 15,
+    KarambitDraw = 16,
+    KarambitSlash = 17,
 }
 
 impl SoundClipId {
     pub const ALL: [Self; NUM_CLIPS] = [
-        Self::Vandal,
-        Self::Phantom,
-        Self::Sheriff,
-        Self::Operator,
+        Self::Rifle,
+        Self::Awp,
+        Self::Scout,
         Self::HeadshotDing,
         Self::BodyHit,
         Self::Kill1,
@@ -68,20 +69,22 @@ impl SoundClipId {
         Self::Kill3,
         Self::Kill4,
         Self::Kill5,
-        Self::OperatorBolt,
+        Self::AwpBolt,
+        Self::ScoutBolt,
         Self::ReloadMagOut,
         Self::ReloadMagIn,
         Self::ReloadBoltRack,
         Self::GridshotPop,
+        Self::KarambitDraw,
+        Self::KarambitSlash,
     ];
 
     #[must_use]
     pub const fn override_filename(self) -> &'static str {
         match self {
-            Self::Vandal => "vandal.wav",
-            Self::Phantom => "phantom.wav",
-            Self::Sheriff => "sheriff.wav",
-            Self::Operator => "operator.wav",
+            Self::Rifle => "rifle.wav",
+            Self::Awp => "awp.wav",
+            Self::Scout => "scout.wav",
             Self::HeadshotDing => "hs_ding.wav",
             Self::BodyHit => "body_hit.wav",
             Self::Kill1 => "kill_1.wav",
@@ -89,21 +92,24 @@ impl SoundClipId {
             Self::Kill3 => "kill_3.wav",
             Self::Kill4 => "kill_4.wav",
             Self::Kill5 => "kill_5.wav",
-            Self::OperatorBolt => "operator_bolt.wav",
+            Self::AwpBolt => "awp_bolt.wav",
+            Self::ScoutBolt => "scout_bolt.wav",
             Self::ReloadMagOut => "reload_mag_out.wav",
             Self::ReloadMagIn => "reload_mag_in.wav",
             Self::ReloadBoltRack => "reload_bolt_rack.wav",
             Self::GridshotPop => "gridshot_pop.wav",
+            Self::KarambitDraw => "karambit_draw.wav",
+            Self::KarambitSlash => "karambit_slash.wav",
         }
     }
 
     #[must_use]
     pub const fn from_weapon(weapon: WeaponId) -> Self {
         match weapon {
-            WeaponId::Vandal => Self::Vandal,
-            WeaponId::Phantom => Self::Phantom,
-            WeaponId::Sheriff => Self::Sheriff,
-            WeaponId::Operator => Self::Operator,
+            WeaponId::Rifle => Self::Rifle,
+            WeaponId::Awp => Self::Awp,
+            WeaponId::Scout => Self::Scout,
+            WeaponId::Karambit => Self::KarambitSlash,
         }
     }
 
@@ -498,10 +504,9 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
     let mut rng = FastRng::new(0xA0D1_0000 + u64::from(id as u8) * 1337);
 
     let dur_sec = match id {
-        SoundClipId::Vandal => 0.145,
-        SoundClipId::Phantom => 0.095,
-        SoundClipId::Sheriff => 0.220,
-        SoundClipId::Operator => 0.360,
+        SoundClipId::Rifle => 0.135,
+        SoundClipId::Awp => 0.360,
+        SoundClipId::Scout => 0.210,
         SoundClipId::HeadshotDing => 0.130,
         SoundClipId::BodyHit => 0.065,
         SoundClipId::Kill1
@@ -509,11 +514,14 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
         | SoundClipId::Kill3
         | SoundClipId::Kill4
         | SoundClipId::Kill5 => 0.280,
-        SoundClipId::OperatorBolt => 1.000,
+        SoundClipId::AwpBolt => 1.000,
+        SoundClipId::ScoutBolt => 0.560,
         SoundClipId::ReloadMagOut => 0.090,
         SoundClipId::ReloadMagIn => 0.120,
         SoundClipId::ReloadBoltRack => 0.160,
         SoundClipId::GridshotPop => 0.085,
+        SoundClipId::KarambitDraw => 0.420,
+        SoundClipId::KarambitSlash => 0.220,
     };
 
     let n = (dur_sec * sr).round() as usize;
@@ -526,38 +534,19 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
         let t = i as f32 / sr;
         let white = rng.range_f32(-1.0, 1.0);
         let sample = match id {
-            SoundClipId::Vandal => {
-                // Sharp 7.62 transient snap + deep mid-bass thump + crisp metallic bolt ring
-                let freq = 62.0 + 175.0 * (-t * 58.0).exp();
+            SoundClipId::Rifle => {
+                // Crisp Guardian semi-auto tap: sharp high-velocity snap + tight mid-punch
+                let freq = 66.0 + 185.0 * (-t * 62.0).exp();
                 phase_a += TAU * freq / sr;
-                lp_noise = lp_noise * 0.62 + white * 0.38;
-                let crack = white * (-t * 140.0).exp() * 0.85;
-                let body = phase_a.sin() * (-t * 26.0).exp() * 0.72;
-                let tail = lp_noise * (-t * 28.0).exp() * 0.42;
-                (crack + body + tail).tanh() * 0.82
+                phase_b += TAU * 1480.0 / sr;
+                lp_noise = lp_noise * 0.60 + white * 0.40;
+                let crack = white * (-t * 155.0).exp() * 0.88;
+                let body = phase_a.sin() * (-t * 28.0).exp() * 0.72;
+                let ring = phase_b.sin() * (-t * 54.0).exp() * 0.12;
+                let tail = lp_noise * (-t * 32.0).exp() * 0.36;
+                (crack + body + ring + tail).tanh() * 0.84
             }
-            SoundClipId::Phantom => {
-                // Tight suppressed air-thump + controlled short click
-                let freq = 92.0 + 185.0 * (-t * 72.0).exp();
-                phase_a += TAU * freq / sr;
-                lp_noise = lp_noise * 0.78 + white * 0.22;
-                let thump = phase_a.sin() * (-t * 36.0).exp() * 0.68;
-                let air = lp_noise * (-t * 52.0).exp() * 0.45;
-                (thump + air).tanh() * 0.74
-            }
-            SoundClipId::Sheriff => {
-                // Heavy high-caliber revolver crack + metallic chamber ring
-                let freq = 48.0 + 165.0 * (-t * 42.0).exp();
-                phase_a += TAU * freq / sr;
-                phase_b += TAU * 1120.0 / sr;
-                lp_noise = lp_noise * 0.55 + white * 0.45;
-                let snap = white * (-t * 115.0).exp() * 0.92;
-                let punch = phase_a.sin() * (-t * 17.0).exp() * 0.78;
-                let ring = phase_b.sin() * (-t * 44.0).exp() * 0.16;
-                let tail = lp_noise * (-t * 19.0).exp() * 0.35;
-                (snap + punch + ring + tail).tanh() * 0.86
-            }
-            SoundClipId::Operator => {
+            SoundClipId::Awp => {
                 // Massive sniper cannon boom + supersonic crack + tail reverb
                 let freq = 32.0 + 120.0 * (-t * 28.0).exp();
                 phase_a += TAU * freq / sr;
@@ -566,6 +555,18 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
                 let sub = phase_a.sin() * (-t * 9.5).exp() * 0.88;
                 let tail = lp_noise * (-t * 11.0).exp() * 0.45;
                 (shock + sub + tail).tanh() * 0.90
+            }
+            SoundClipId::Scout => {
+                // Lighter, snappier supersonic lever-sniper crack with crisp harmonic snap
+                let freq = 58.0 + 170.0 * (-t * 48.0).exp();
+                phase_a += TAU * freq / sr;
+                phase_b += TAU * 1320.0 / sr;
+                lp_noise = lp_noise * 0.64 + white * 0.36;
+                let crack = white * (-t * 125.0).exp() * 0.86;
+                let body = phase_a.sin() * (-t * 20.0).exp() * 0.74;
+                let ping = phase_b.sin() * (-t * 42.0).exp() * 0.14;
+                let tail = lp_noise * (-t * 22.0).exp() * 0.34;
+                (crack + body + ping + tail).tanh() * 0.86
             }
             SoundClipId::HeadshotDing => {
                 // Crisp metallic "dink" (fast transient + bright harmonic bell)
@@ -604,18 +605,18 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
                 let ping = (TAU * root_hz * 4.0 * t).sin() * (-t * 45.0).exp() * 0.20;
                 ((h1 + h2 + h3) * env + ping).clamp(-0.95, 0.95) * 0.78
             }
-            SoundClipId::OperatorBolt => {
-                // 3-stage Operator bolt cycle: +0.28s unlock click, +0.44s pull scrape + brass, +0.82s chamber lock
+            SoundClipId::AwpBolt => {
+                // 3-stage 1.35s AWP bolt cycle: +0.24s unlock click, +0.40s pull scrape + brass, +0.76s chamber lock
                 let mut sig = 0.0_f32;
-                if t >= 0.28 {
-                    let dt = t - 0.28;
+                if t >= 0.24 {
+                    let dt = t - 0.24;
                     let click = white * (-dt * 240.0).exp() * 0.55
                         + (TAU * 2850.0 * dt).sin() * (-dt * 120.0).exp() * 0.42
                         + (TAU * 4280.0 * dt).sin() * (-dt * 150.0).exp() * 0.28;
                     sig += click;
                 }
-                if (0.44..=0.62).contains(&t) {
-                    let dt = t - 0.44;
+                if (0.40..=0.58).contains(&t) {
+                    let dt = t - 0.40;
                     lp_noise = lp_noise * 0.60 + white * 0.40;
                     let slide = ((dt / 0.015).min(1.0)) * (-(dt * 14.0)).exp();
                     let scrape = lp_noise * slide * 0.48
@@ -628,8 +629,8 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
                         sig += brass;
                     }
                 }
-                if t >= 0.82 {
-                    let dt = t - 0.82;
+                if t >= 0.76 {
+                    let dt = t - 0.76;
                     let thud = (TAU * (460.0 - dt * 1100.0).max(180.0) * dt).sin()
                         * (-dt * 75.0).exp()
                         * 0.58;
@@ -638,6 +639,30 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
                     sig += thud + clack;
                 }
                 sig.tanh() * 0.84
+            }
+            SoundClipId::ScoutBolt => {
+                // Fast, crisp 0.75s Scout lever/bolt rack: lighter-pitch click + snap + lock
+                let mut sig = 0.0_f32;
+                if t >= 0.14 {
+                    let dt = t - 0.14;
+                    sig += white * (-dt * 280.0).exp() * 0.42
+                        + (TAU * 3620.0 * dt).sin() * (-dt * 140.0).exp() * 0.38;
+                }
+                if (0.24..=0.38).contains(&t) {
+                    let dt = t - 0.24;
+                    lp_noise = lp_noise * 0.52 + white * 0.48;
+                    let slide = ((dt / 0.010).min(1.0)) * (-(dt * 20.0)).exp();
+                    sig += lp_noise * slide * 0.42
+                        + (TAU * (1380.0 + dt * 2900.0) * dt).sin() * slide * 0.24;
+                }
+                if t >= 0.44 {
+                    let dt = t - 0.44;
+                    sig += (TAU * (640.0 - dt * 1500.0).max(240.0) * dt).sin()
+                        * (-dt * 95.0).exp()
+                        * 0.48
+                        + (TAU * 2420.0 * dt).sin() * (-dt * 120.0).exp() * 0.34;
+                }
+                sig.tanh() * 0.82
             }
             SoundClipId::ReloadMagOut => {
                 // Crisp metallic mag-release latch click
@@ -675,6 +700,32 @@ pub fn synthesize_procedural_clip(id: SoundClipId, sample_rate: u32) -> Arc<[f32
                     + (phase_a * 2.0).sin() * (-t * 110.0).exp() * 0.28
                     + white * (-t * 280.0).exp() * 0.22;
                 pop.tanh() * 0.88
+            }
+            SoundClipId::KarambitDraw => {
+                // Reaver Karambit obsidian blade draw: spin air whoosh + sharp metallic harmonic *shing*
+                lp_noise = lp_noise * 0.72 + white * 0.28;
+                let whoosh = lp_noise * (t * 8.5).sin().max(0.0) * (-t * 4.5).exp() * 0.42;
+                let shing_t = (t - 0.11).max(0.0);
+                let shing_env = if t >= 0.11 {
+                    (shing_t / 0.008).min(1.0) * (-shing_t * 11.0).exp()
+                } else {
+                    0.0
+                };
+                let ring = ((TAU * 2850.0 * shing_t).sin() * 0.45
+                    + (TAU * 4280.0 * shing_t).sin() * 0.32
+                    + (TAU * 5890.0 * shing_t).sin() * 0.22)
+                    * shing_env;
+                let dark_hum = (TAU * 240.0 * t).sin() * (-t * 6.0).exp() * 0.22;
+                (whoosh + ring + dark_hum).clamp(-0.95, 0.95) * 0.82
+            }
+            SoundClipId::KarambitSlash => {
+                // Crisp diagonal melee slash whoosh + cold edge *shing*
+                lp_noise = lp_noise * 0.58 + white * 0.42;
+                let env = (t / 0.012).min(1.0) * (-t * 18.0).exp();
+                let cut = lp_noise * env * 0.72
+                    + (TAU * (2400.0 - t * 4800.0).max(950.0) * t).sin() * env * 0.28
+                    + white * (-t * 95.0).exp() * 0.24;
+                cut.tanh() * 0.84
             }
         };
 

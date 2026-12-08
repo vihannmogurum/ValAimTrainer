@@ -207,33 +207,14 @@ impl PlayerMovementState {
 
         let mut vel_xz = Vec2::new(self.vel.x, self.vel.z);
         if self.grounded {
-            let speed = vel_xz.length();
-            let is_counter_strafing = has_wish && speed > 0.05 && vel_xz.dot(wish) < -0.1 * speed;
-
-            if !has_wish || is_counter_strafing {
-                // Ground friction + release / counter-strafe braking
-                let extra = if is_counter_strafing {
-                    cfg.counter_strafe_extra_brake_per_sec.as_f32()
-                } else {
-                    0.0
-                };
-                let decel = cfg.friction_decay_per_sec.as_f32() * speed
-                    + (cfg.release_brake_per_sec.as_f32() + extra) * max_run;
-                let mut new_speed = (speed - decel * dt).max(0.0);
-                if !has_wish && new_speed < 0.05 {
-                    new_speed = 0.0;
-                }
-                if speed > 1e-5 && new_speed > 0.0 {
-                    vel_xz *= new_speed / speed;
-                } else {
+            if !has_wish {
+                // Instant crisp dead-stop on neutral input (key release or A+D Neutral SOCD).
+                vel_xz = Vec2::ZERO;
+            } else {
+                // Immediate opposing-momentum zeroing on direction reversal (D -> A) prevents glide.
+                if vel_xz.dot(wish) <= 0.0 {
                     vel_xz = Vec2::ZERO;
                 }
-
-                // If counter-strafing crossed zero (or reached zero-epsilon), begin accelerating in wish direction
-                if is_counter_strafing && new_speed <= 0.06 {
-                    vel_xz = wish * (cfg.ground_accel_per_sec.as_f32() * dt);
-                }
-            } else {
                 // Accelerate toward target speed along wish direction
                 let desired = wish * target_speed;
                 let delta = desired - vel_xz;
@@ -387,7 +368,7 @@ mod tests {
     use crate::sim::tick::TICK_DT_F32;
 
     #[test]
-    fn natural_release_and_counter_strafe_deadzone_timings_match_valorant() {
+    fn instant_stop_counter_strafe_crouch_and_karambit_speeds_match_spec() {
         let cfg = GameConfig::load_from_file("config/game_config.json").expect("config");
         let bounds = Aabb::new(Vec3::new(-30.0, 0.0, -60.0), Vec3::new(30.0, 10.0, 30.0));
         let world = MovementWorld {
@@ -395,10 +376,11 @@ mod tests {
             bounds,
             policy: MovementPolicy::FreeArena,
         };
-        let rifle_mult = cfg.weapons.vandal.run_speed_multiplier.as_f32();
+        let rifle_mult = cfg.weapons.rifle.run_speed_multiplier.as_f32();
+        let knife_mult = cfg.weapons.karambit.run_speed_multiplier.as_f32();
 
         // 1. Accelerate from 0 to 5.4 m/s and verify 95% speed timing (14-17 ticks / 110-130 ms),
-        //    then release A and verify neutral release stop ticks.
+        //    then release A and verify 1-tick instant crisp stop (0.0 m/s & deadzone).
         let mut p_release = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
         let strafe_left = ActionInputState {
             move_left: true,
@@ -418,64 +400,37 @@ mod tests {
         );
         assert!((p_release.horizontal_speed() - 5.4).abs() < 0.005);
 
-        let mut release_dz_ticks = 0_u32;
-        let mut release_stop_ticks = 0_u32;
         let idle = ActionInputState::default();
-        for tick in 1..=64 {
-            p_release.step_tick(TICK_DT_F32, idle, 0.0, rifle_mult, &cfg.movement, world);
-            if release_dz_ticks == 0 && p_release.is_in_deadzone(&cfg.movement, rifle_mult) {
-                release_dz_ticks = tick;
-            }
-            if release_stop_ticks == 0 && p_release.horizontal_speed() == 0.0 {
-                release_stop_ticks = tick;
-                break;
-            }
-        }
-        let release_dz_ms = release_dz_ticks as f32 * TICK_DT_F32 * 1000.0;
-        let release_stop_ms = release_stop_ticks as f32 * TICK_DT_F32 * 1000.0;
-        assert!(
-            (12..=14).contains(&release_dz_ticks),
-            "expected natural release deadzone in 12..=14 ticks (94..=109 ms), got {release_dz_ticks} ticks ({release_dz_ms:.2} ms)"
+        p_release.step_tick(TICK_DT_F32, idle, 0.0, rifle_mult, &cfg.movement, world);
+        assert_eq!(
+            p_release.horizontal_speed(),
+            0.0,
+            "neutral release must snap horizontal velocity to 0.0 m/s in 1 tick"
         );
-        assert!(
-            (17..=19).contains(&release_stop_ticks),
-            "expected natural release full stop in 17..=19 ticks (133..=148 ms), got {release_stop_ticks} ticks ({release_stop_ms:.2} ms)"
-        );
+        assert!(p_release.is_in_deadzone(&cfg.movement, rifle_mult));
 
-        // 2. Accelerate to full Vandal speed, then counter-strafe (hold D) & verify reversal window.
+        // 2. Accelerate to full Rifle speed, then reverse (hold D) & verify immediate opposing zeroing.
         let mut p_cs = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
         for _ in 0..64 {
             p_cs.step_tick(TICK_DT_F32, strafe_left, 0.0, rifle_mult, &cfg.movement, world);
         }
-        let mut cs_dz_ticks = 0_u32;
-        let mut cs_zero_ticks = 0_u32;
+        assert!(p_cs.vel.x <= -5.39);
         let strafe_right = ActionInputState {
             move_right: true,
             ..Default::default()
         };
-        let mut prev_vx = p_cs.vel.x;
-        for tick in 1..=64 {
-            p_cs.step_tick(TICK_DT_F32, strafe_right, 0.0, rifle_mult, &cfg.movement, world);
-            if cs_dz_ticks == 0 && p_cs.is_in_deadzone(&cfg.movement, rifle_mult) {
-                cs_dz_ticks = tick;
-            }
-            if cs_zero_ticks == 0 && (prev_vx < 0.0 && p_cs.vel.x >= 0.0) {
-                cs_zero_ticks = tick;
-            }
-            prev_vx = p_cs.vel.x;
-        }
-        let cs_dz_ms = cs_dz_ticks as f32 * TICK_DT_F32 * 1000.0;
-        let cs_zero_ms = cs_zero_ticks as f32 * TICK_DT_F32 * 1000.0;
+        p_cs.step_tick(TICK_DT_F32, strafe_right, 0.0, rifle_mult, &cfg.movement, world);
         assert!(
-            (9..=11).contains(&cs_dz_ticks),
-            "expected counter-strafe deadzone in 9..=11 ticks (70..=86 ms), got {cs_dz_ticks} ticks ({cs_dz_ms:.2} ms)"
+            p_cs.vel.x > 0.0,
+            "opposing momentum must zero immediately on D reversal, got vel.x = {}",
+            p_cs.vel.x
         );
         assert!(
-            (13..=15).contains(&cs_zero_ticks),
-            "expected counter-strafe zero crossing in 13..=15 ticks (102..=117 ms), got {cs_zero_ticks} ticks ({cs_zero_ms:.2} ms)"
+            p_cs.is_in_deadzone(&cfg.movement, rifle_mult),
+            "immediate reversal start step must stay inside deadzone"
         );
 
-        // 2b. Verify smooth crouch transition (~130 ms) between 1.64 m and 1.10 m.
+        // 2b. Verify smooth crouch transition (~130 ms) between 1.66 m and 1.12 m.
         let mut p_crouch = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
         let crouch_input = ActionInputState {
             crouch_held: true,
@@ -484,7 +439,7 @@ mod tests {
         let mut crouch_done_tick = 0_u32;
         for tick in 1..=32 {
             p_crouch.step_tick(TICK_DT_F32, crouch_input, 0.0, rifle_mult, &cfg.movement, world);
-            if crouch_done_tick == 0 && (p_crouch.eye_height_m - 1.10).abs() < 1e-4 {
+            if crouch_done_tick == 0 && (p_crouch.eye_height_m - 1.12).abs() < 1e-4 {
                 crouch_done_tick = tick;
             }
         }
@@ -493,7 +448,7 @@ mod tests {
             "expected crouch camera transition in ~130 ms (16-18 ticks), got {crouch_done_tick} ticks"
         );
 
-        // 3. Neutral SOCD: holding A + D produces zero wish and brakes to 0.0 m/s.
+        // 3. Neutral SOCD: holding A + D produces zero wish and snaps to 0.0 m/s in 1 tick.
         let mut p_socd = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
         for _ in 0..64 {
             p_socd.step_tick(TICK_DT_F32, strafe_right, 0.0, rifle_mult, &cfg.movement, world);
@@ -503,10 +458,12 @@ mod tests {
             move_right: true,
             ..Default::default()
         };
-        for _ in 0..32 {
-            p_socd.step_tick(TICK_DT_F32, both_ad, 0.0, rifle_mult, &cfg.movement, world);
-        }
-        assert_eq!(p_socd.horizontal_speed(), 0.0, "A+D neutral SOCD must stop to 0");
+        p_socd.step_tick(TICK_DT_F32, both_ad, 0.0, rifle_mult, &cfg.movement, world);
+        assert_eq!(
+            p_socd.horizontal_speed(),
+            0.0,
+            "A+D neutral SOCD must snap to 0.0 m/s in 1 tick"
+        );
 
         // 4. Diagonal W + D must clamp to max_weapon_speed (never 1.414x).
         let mut p_diag = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
@@ -524,6 +481,17 @@ mod tests {
             p_diag.horizontal_speed()
         );
 
+        // 4b. Karambit slot 3 reaches exact 6.75 m/s speed.
+        let mut p_knife = PlayerMovementState::new(Vec3::ZERO, &cfg.agent);
+        for _ in 0..64 {
+            p_knife.step_tick(TICK_DT_F32, strafe_right, 0.0, knife_mult, &cfg.movement, world);
+        }
+        assert!(
+            (p_knife.horizontal_speed() - 6.75).abs() <= 0.005,
+            "expected Karambit speed 6.75 m/s, got {:.5}",
+            p_knife.horizontal_speed()
+        );
+
         // 5. Bullet tagging slow reduces velocity and resets cleanly.
         p_cs.apply_tag(&cfg.movement);
         assert!((p_cs.tagging_slow_factor - 0.30).abs() < 1e-4);
@@ -535,7 +503,7 @@ mod tests {
     fn movement_policy_locked_prevents_all_wasd_translation_while_bounded_strafes_clamp() {
         let cfg = GameConfig::load_from_file("config/game_config.json").expect("config");
         let bounds = Aabb::new(Vec3::new(-20.0, 0.0, -40.0), Vec3::new(20.0, 10.0, 20.0));
-        let rifle_mult = cfg.weapons.vandal.run_speed_multiplier.as_f32();
+        let rifle_mult = cfg.weapons.rifle.run_speed_multiplier.as_f32();
         let all_inputs = ActionInputState {
             move_forward: true,
             move_left: true,

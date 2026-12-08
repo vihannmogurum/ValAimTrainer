@@ -43,7 +43,7 @@ fn ten_thousand_sim_ticks_perform_zero_heap_allocations() {
     let mut session = DrillSession::new(
         DrillKind::AngleHold(AngleHoldPreset::MidAngle18m),
         RankTierBand::Radiant,
-        WeaponId::Vandal,
+        WeaponId::Rifle,
         ArmorRule::Standard150,
         101,
         120.0,

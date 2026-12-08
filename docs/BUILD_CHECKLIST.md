@@ -205,3 +205,39 @@
 - `cargo test`: PASSED (`38` lib unit tests + `1` zero-alloc integration test `ten_thousand_sim_ticks_perform_zero_heap_allocations` = `39` passed; `0` failed)
 - Static hygiene scan across `src/`: `0` `ui.horizontal_wrapped(...)` calls, `0` `todo!()`, `0` `unimplemented!()`, `0` `TODO`, `0` non-test `.unwrap()` / `.expect()`
 - `cargo build --release`: Compiled `val-aim-trainer` cleanly, blocked only on overwriting `target\release\val-aim-trainer.exe` (`os error 5: Access is denied` — an existing `val-aim-trainer.exe` process is currently running). Close the running instance and run `cargo build --release` to update the release binary.
+
+---
+
+## v7 Overhaul Checklist & Verification (3-Weapon Roster, Zero Stationary Error, Bolt Anims, Hitbox Buff, Instant Stop, HUD Scaling & Reaver Karambit)
+
+- [x] **Section 1 — Streamlined 3-Weapon Roster & Zero Stationary Firing Error (`config/game_config.json`, `src/config/mod.rs`, `src/sim/weapons.rs`, `src/sim/scenarios.rs`)**
+  - Replaced legacy rifles/sidearm with `[ Rifle | AWP | Scout ]` (`Rifle` semi-auto Guardian-style `0.18 s` cycle `195/65/49` dmg `5.40/4.10 m/s`, `AWP` `1.35 s` cycle `255/150/120` dmg `2.5x/5.0x` `5.13/3.69 m/s`, `Scout` `0.75 s` cycle `202/101/85` dmg `2.5x` `5.80/4.90 m/s`, `0.15°` hipfire / `0.00°` scoped) + `Karambit` (`150/75/50` dmg, `6.75 m/s`).
+  - Eliminated stationary phantom error (`movement_error_deg = 0.0` at `speed <= deadzone_speed && grounded`; `firing_error_deg = 0.0` on paced shots and scoped snipers; Shooting Error HUD renders zero orange/blue error bars on clean stationary shots and orange bar on hipfire no-scope AWP).
+  - Unit test: `sim::weapons::tests::stationary_paced_shots_produce_exact_zero_error_across_all_weapons` PASSED.
+
+- [x] **Section 2 — Visible AWP & Scout Bolt-Action Anims & Audio (`src/sim/weapons.rs`, `src/render/mod.rs`, `src/crosshair/mod.rs`, `src/audio/mod.rs`)**
+  - Added normalized `bolt_progress` (`1.35 s` AWP / `0.75 s` Scout), smooth 2D scope overlay unscope window (`t = 0.12 -> 0.84`), 3-stage procedural bolt viewmodel animation (`+6°` kick, `+14°` inward cant, `+65°` bolt handle lift, `+0.14` backward slide, smooth cubic settle), upgraded sleek Scout procedural mesh (fluted barrel, compact `2.5x` scope, skeletonized stock), and `SoundClipId::{AwpBolt, ScoutBolt}`.
+  - Unit test: `sim::weapons::tests::awp_and_scout_bolt_cycles_quick_switch_and_karambit_pullout_work` PASSED.
+
+- [x] **Section 3 — Competitive Buffed Hitboxes & Priority (`config/game_config.json`, `src/sim/hitbox.rs`, `src/render/mod.rs`)**
+  - Calibrated agent proportions (`1.86 m` standing, `1.66 m` eye/head center, `0.145 m` visual head radius vs `0.168 m` head hitbox radius, `y = 1.44..1.54 m` neck capsule bridge, `0.54 x 0.28 m` visual / `0.58 x 0.32 m` torso hitbox, `0.13 m` leg & `0.11 m` arm radii) with strict `Head > Neck|Torso > Limb` single-bot priority.
+  - Unit test: `sim::hitbox::tests::buffed_hitbox_edges_neck_bridge_and_head_priority_register_cleanly` PASSED.
+
+- [x] **Section 4 — Instant Crisp Stop (`src/sim/movement.rs`)**
+  - Grounded neutral input (key release or `A+D` Neutral SOCD) snaps horizontal velocity to `0.0 m/s` in 1 tick; opposite direction reversal (`D -> A`) immediately zeroes opposing momentum without slide while preserving full running inaccuracy above deadzone.
+  - Unit test: `sim::movement::tests::instant_stop_counter_strafe_crouch_and_karambit_speeds_match_spec` PASSED.
+
+- [x] **Section 5 — Competitive HUD Scaling (`src/ui/mod.rs`, `src/main.rs`)**
+  - Implemented `compute_hud_scale` (`(viewport_height / 1080.0).clamp(0.85, 1.50) * hud_scale_mult`, default `1.15`, adjustable `0.80x..=1.50x` in `Settings -> Video`) scaling top score bar, bottom-right `[1]`/`[3]` weapon card & slot pills, Shooting Error graph + legend, Kill Feed, Deadzone bar, and Kill Emblem cleanly.
+
+- [x] **Section 6 — Tactical Slots (`1`/`3`/`Q`), Reaver Karambit & SQLite Compatibility (`src/input/mod.rs`, `src/render/mod.rs`, `src/audio/mod.rs`, `src/progression/mod.rs`)**
+  - Bound `1` (Primary), `3` (Karambit), `Q` (Quick-Switch `1 <-> 3`), left `2` unassigned; baked low-poly Reaver Karambit GPU mesh (hollow octagonal finger ring pivot at `[0,0,0]`, obsidian grip/talon blade, silver bevel edge, glowing violet runes) with `0.55 s` 360° pullout spin, `0.32 s` zero-penalty slash, `KarambitDraw`/`KarambitSlash` DSP audio, and HUD vector silhouette.
+  - Migrated and mapped legacy SQLite weapon names (`"Vandal" | "Phantom" | "Sheriff" -> "Rifle"`, `"Operator" -> "AWP"`) safely in `ProgressionDb::init_schema`, `recent_runs`, and `weapon_masteries`.
+  - Unit tests: `input::tests::tactical_slot_keybinds_support_1_3_q_and_ignore_2` and `progression::tests::legacy_sqlite_weapon_strings_migrate_cleanly_to_rifle_and_awp` PASSED.
+
+### v7 Verification Gate (2026-12-08)
+- `cargo check --all-targets`: PASSED (`1.91 s`, `0` warnings)
+- `cargo clippy --all-targets -- -D warnings`: PASSED (`4.03 s`, `0` warnings)
+- `cargo test`: PASSED (`44` lib unit tests + `1` zero-alloc integration test `ten_thousand_sim_ticks_perform_zero_heap_allocations` = `45` passed; `0` failed, `0` skipped)
+- `cargo test --release`: PASSED (`44` lib unit tests + `1` zero-alloc integration test = `45` passed; `0` failed, `0` skipped)
+- Static hygiene scan across `src/`: `0` `todo!()`, `0` `unimplemented!()`, `0` `TODO`, `0` `ui.horizontal_wrapped(...)` calls, `0` `.unwrap(` calls

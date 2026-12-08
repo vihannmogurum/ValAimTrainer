@@ -293,6 +293,53 @@ impl ProgressionDb {
                 [],
             )?;
         }
+
+        // Safely migrate legacy weapon names ("Vandal"|"Phantom"|"Sheriff" -> "Rifle", "Operator" -> "AWP")
+        self.conn.execute(
+            "UPDATE runs SET weapon = 'Rifle' WHERE weapon IN ('Vandal', 'Phantom', 'Sheriff', 'rifle')",
+            [],
+        )?;
+        self.conn.execute(
+            "UPDATE runs SET weapon = 'AWP' WHERE weapon IN ('Operator', 'operator', 'awp')",
+            [],
+        )?;
+        self.conn.execute(
+            "UPDATE runs SET weapon = 'Scout' WHERE weapon IN ('scout', 'Marshal')",
+            [],
+        )?;
+
+        let legacy_mastery: Vec<(i64, String, u32, u32)> = {
+            let mut m_stmt = self.conn.prepare(
+                "SELECT profile_id, weapon, xp, level FROM mastery
+                 WHERE weapon IN ('Vandal', 'Phantom', 'Sheriff', 'Operator', 'rifle', 'awp', 'scout', 'Marshal')",
+            )?;
+            let mapped = m_stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?.max(0) as u32,
+                    r.get::<_, i64>(3)?.max(1) as u32,
+                ))
+            })?;
+            mapped.collect::<Result<Vec<_>, _>>()?
+        };
+        if !legacy_mastery.is_empty() {
+            for (profile_id, raw_wpn, xp, level) in legacy_mastery {
+                let target_wpn = WeaponId::from_db_str(&raw_wpn).unwrap_or(WeaponId::Rifle);
+                let mut total_legacy_xp = xp;
+                for lvl in 1..level.min(100) {
+                    total_legacy_xp =
+                        total_legacy_xp.saturating_add(PlayerProfile::xp_for_next_level(lvl));
+                }
+                self.add_weapon_xp(profile_id, target_wpn, total_legacy_xp)?;
+            }
+            self.conn.execute(
+                "DELETE FROM mastery
+                 WHERE weapon IN ('Vandal', 'Phantom', 'Sheriff', 'Operator', 'rifle', 'awp', 'scout', 'Marshal')",
+                [],
+            )?;
+        }
+
         Ok(())
     }
 
@@ -760,12 +807,15 @@ impl ProgressionDb {
         )?;
         let rows = stmt
             .query_map(params![profile_id, limit as i64], |r| {
+                let raw_weapon: String = r.get(4)?;
+                let weapon = WeaponId::from_db_str(&raw_weapon)
+                    .map_or(raw_weapon, |w| w.name().to_owned());
                 Ok(RunHistoryEntry {
                     id: r.get(0)?,
                     drill_kind: r.get(1)?,
                     goal_key: r.get(2)?,
                     bot_mode: r.get(3)?,
-                    weapon: r.get(4)?,
+                    weapon,
                     score: r.get::<_, i64>(5)? as i32,
                     accuracy_pct: r.get::<_, f64>(6)? as f32,
                     hs_pct: r.get::<_, f64>(7)? as f32,
@@ -787,8 +837,11 @@ impl ProgressionDb {
         )?;
         let rows = stmt
             .query_map(params![profile_id], |r| {
+                let raw_weapon: String = r.get(0)?;
+                let weapon = WeaponId::from_db_str(&raw_weapon)
+                    .map_or(raw_weapon, |w| w.name().to_owned());
                 Ok(WeaponMasteryInfo {
-                    weapon: r.get(0)?,
+                    weapon,
                     level: r.get::<_, i64>(1)? as u32,
                     xp: r.get::<_, i64>(2)? as u32,
                 })
@@ -860,7 +913,7 @@ mod tests {
             db.record_run(
                 &mut profile,
                 DrillKind::AngleHold(AngleHoldPreset::MidAngle18m),
-                WeaponId::Vandal,
+                WeaponId::Rifle,
                 &mut report,
             )
             .expect("record run");
@@ -933,7 +986,7 @@ mod tests {
                 drill: DrillKind::DeadzoneStrafe,
                 goal: DrillGoal::BotQuota(50),
                 bot_mode: BotMovementMode::Strafe,
-                weapon: WeaponId::Vandal,
+                weapon: WeaponId::Rifle,
             },
             &mut report,
         )
@@ -970,5 +1023,45 @@ mod tests {
         assert_eq!(career.personal_bests.len(), 1);
         assert_eq!(career.recent_runs.len(), 1);
         assert!(career.pillar_averages.iter().any(|&v| v > 0.0));
+    }
+
+    #[test]
+    fn legacy_sqlite_weapon_strings_migrate_cleanly_to_rifle_and_awp() {
+        let db = ProgressionDb::open_in_memory().expect("in-memory sqlite");
+        let profile = db.load_or_create_default_profile().expect("profile");
+
+        for legacy_w in ["Vandal", "Phantom", "Sheriff", "Operator"] {
+            db.conn
+                .execute(
+                    "INSERT INTO runs (profile_id, drill_kind, goal_key, bot_mode, weapon, tier, score, accuracy_pct,
+                                       first_bullet_hs_pct, hs_pct, kps, mean_ttk_ms, deadzone_pct,
+                                       path_efficiency_pct, rr_delta, xp_gained)
+                     VALUES (?1, 'micro_adjust', 'timed_60', 'Static', ?2, 'Gold 2', 12000, 75.0, 60.0, 65.0, 1.5, 310.0, 96.0, 88.0, 12, 180)",
+                    params![profile.id, legacy_w],
+                )
+                .expect("insert legacy run");
+            db.conn
+                .execute(
+                    "INSERT INTO mastery (profile_id, weapon, xp, level) VALUES (?1, ?2, 120, 2)",
+                    params![profile.id, legacy_w],
+                )
+                .expect("insert legacy mastery");
+        }
+
+        // Re-running init_schema migrates colliding legacy weapons into canonical Rifle + AWP
+        db.init_schema().expect("migrate legacy db safely");
+
+        let runs = db.recent_runs(profile.id, 10).expect("runs load");
+        assert_eq!(runs.len(), 4);
+        assert!(runs.iter().any(|r| r.weapon == "AWP"));
+        assert_eq!(runs.iter().filter(|r| r.weapon == "Rifle").count(), 3);
+        assert!(runs
+            .iter()
+            .all(|r| r.weapon == "Rifle" || r.weapon == "AWP"));
+
+        let masteries = db.weapon_masteries(profile.id).expect("mastery load");
+        assert_eq!(masteries.len(), 2);
+        assert!(masteries.iter().any(|m| m.weapon == "Rifle" && m.level >= 2));
+        assert!(masteries.iter().any(|m| m.weapon == "AWP" && m.level >= 2));
     }
 }

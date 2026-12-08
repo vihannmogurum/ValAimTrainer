@@ -190,6 +190,7 @@ pub struct ActionInputState {
     pub ads_just_pressed: bool,
     pub reload_pressed: bool,
     pub slot_request: Option<u8>,
+    pub quick_switch_pressed: bool,
 }
 
 /// Captures raw `WM_INPUT` mouse motion counts and key/button edges with zero heap allocations.
@@ -285,12 +286,17 @@ impl RawInputReader {
 
     pub fn handle_key_event(&mut self, event: &KeyEvent) {
         let pressed = event.state == ElementState::Pressed;
-        if pressed && event.repeat {
-            return;
-        }
         let PhysicalKey::Code(code) = event.physical_key else {
             return;
         };
+        self.handle_key_code(code, pressed, event.repeat);
+    }
+
+    /// Processes a resolved physical `KeyCode` press/release (shared by live winit events and tests).
+    pub fn handle_key_code(&mut self, code: KeyCode, pressed: bool, repeat: bool) {
+        if pressed && repeat {
+            return;
+        }
 
         match code {
             KeyCode::KeyW => {
@@ -329,13 +335,13 @@ impl RawInputReader {
                 self.state.slot_request = Some(1);
             }
             KeyCode::Digit2 if pressed => {
-                self.state.slot_request = Some(2);
+                // Slot 2 sidearm unused in streamlined primary + melee loadout.
             }
             KeyCode::Digit3 if pressed => {
                 self.state.slot_request = Some(3);
             }
-            KeyCode::Digit4 if pressed => {
-                self.state.slot_request = Some(4);
+            KeyCode::KeyQ if pressed => {
+                self.state.quick_switch_pressed = true;
             }
             _ => {}
         }
@@ -358,6 +364,7 @@ impl RawInputReader {
         self.state.ads_just_pressed = false;
         self.state.reload_pressed = false;
         self.state.slot_request = None;
+        self.state.quick_switch_pressed = false;
         snapshot
     }
 
@@ -658,7 +665,7 @@ mod tests {
         camera.yaw_deg = 37.25;
         camera.base_pitch_deg = -2.125;
 
-        let mut wpn = WeaponController::new(WeaponId::Operator, &cfg.weapons);
+        let mut wpn = WeaponController::new(WeaponId::Awp, &cfg.weapons);
         let mut shake = CameraShake::default();
 
         for expected_tier in [1_u8, 2_u8] {
@@ -726,7 +733,7 @@ mod tests {
             camera.base_pitch_deg = 3.5;
             let pre_shot_pitch = camera.base_pitch_deg;
 
-            let mut wpn = WeaponController::new(WeaponId::Operator, &cfg.weapons);
+            let mut wpn = WeaponController::new(WeaponId::Awp, &cfg.weapons);
             wpn.auto_rescope = true;
             for _ in 0..target_tier {
                 wpn.cycle_zoom(&cfg.weapons);
@@ -753,12 +760,12 @@ mod tests {
                 wpn.try_fire(true, true, &player, basis, &cfg.movement, &cfg.weapons)
                     .is_some()
             );
-            assert_eq!(wpn.zoom_tier, 0);
+            assert_eq!(wpn.zoom_tier, target_tier);
             assert!(wpn.recoil_pitch_offset() > 0.0);
             assert_eq!(camera.base_pitch_deg, settled_target_pitch);
 
             let mut shake = CameraShake::default();
-            for _ in 0..256 {
+            for tick in 0..256 {
                 let (raw_dx, raw_dy) = reader.take_raw_mouse_delta();
                 assert_eq!((raw_dx, raw_dy), (0.0, 0.0));
                 camera.apply_raw_delta(
@@ -773,6 +780,9 @@ mod tests {
                     wpn.recoil_pitch_offset() >= 0.0,
                     "recoil recovery must never overshoot negative"
                 );
+                if tick == 45 {
+                    assert_eq!(wpn.zoom_tier, 0, "bolt rack unscopes mid-cycle");
+                }
                 let _ = shake.step(TICK_DT_F32, wpn.reload_progress(&cfg.weapons), true);
             }
 
@@ -801,5 +811,25 @@ mod tests {
         }
         assert_eq!(shake.shake_pitch_offset(), 0.0);
         assert_eq!(shake.pitch_velocity_deg, 0.0);
+    }
+
+    #[test]
+    fn tactical_slot_keybinds_support_1_3_q_and_ignore_2() {
+        let mut reader = RawInputReader::new();
+        reader.handle_key_code(KeyCode::Digit1, true, false);
+        assert_eq!(reader.consume_tick_input().slot_request, Some(1));
+
+        reader.handle_key_code(KeyCode::Digit2, true, false);
+        let s2 = reader.consume_tick_input();
+        assert_eq!(s2.slot_request, None);
+        assert!(!s2.quick_switch_pressed);
+
+        reader.handle_key_code(KeyCode::Digit3, true, false);
+        assert_eq!(reader.consume_tick_input().slot_request, Some(3));
+
+        reader.handle_key_code(KeyCode::KeyQ, true, false);
+        let sq = reader.consume_tick_input();
+        assert!(sq.quick_switch_pressed);
+        assert!(!reader.consume_tick_input().quick_switch_pressed);
     }
 }

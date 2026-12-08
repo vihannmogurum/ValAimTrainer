@@ -575,7 +575,7 @@ mod tests {
         let mut session = DrillSession::new(
             DrillKind::AngleHold(AngleHoldPreset::MidAngle18m),
             RankTierBand::PlatDiamond,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             60,
             60.0,

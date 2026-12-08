@@ -258,6 +258,7 @@ pub struct SceneBatch {
     pub sphere_instances: Vec<InstanceRaw>,
     pub vm_box_instances: Vec<InstanceRaw>,
     pub vm_cyl_instances: Vec<InstanceRaw>,
+    pub vm_karambit_instances: Vec<InstanceRaw>,
 }
 
 impl Default for SceneBatch {
@@ -274,6 +275,7 @@ impl SceneBatch {
             sphere_instances: Vec::with_capacity(MAX_INSTANCES),
             vm_box_instances: Vec::with_capacity(MAX_VM_INSTANCES),
             vm_cyl_instances: Vec::with_capacity(MAX_VM_INSTANCES),
+            vm_karambit_instances: Vec::with_capacity(4),
         }
     }
 
@@ -282,6 +284,7 @@ impl SceneBatch {
         self.sphere_instances.clear();
         self.vm_box_instances.clear();
         self.vm_cyl_instances.clear();
+        self.vm_karambit_instances.clear();
     }
 
     pub fn push_box(&mut self, center: Vec3, size: Vec3, rot: Quat, color: [f32; 3], flags: u32) {
@@ -306,24 +309,97 @@ impl SceneBatch {
         });
     }
 
-    /// Populates the camera-local FPP gun viewmodel + brief muzzle flash with zero heap allocations.
+    /// Populates the camera-local FPP gun / Reaver Karambit viewmodel + brief muzzle flash with zero heap allocations.
     pub fn populate_viewmodel(&mut self, pose: ViewmodelPose, show: bool, left_handed: bool) {
         self.vm_box_instances.clear();
         self.vm_cyl_instances.clear();
+        self.vm_karambit_instances.clear();
         if !show || pose.hidden {
             return;
         }
 
         let hand_sign = if left_handed { -1.0_f32 } else { 1.0_f32 };
+
+        if pose.weapon == WeaponId::Karambit {
+            let pull_t = pose.karambit_pullout_t.clamp(0.0, 1.0);
+            let slash_t = pose.karambit_slash_t.clamp(0.0, 1.0);
+
+            // Stage 1: rise from bottom-right; Stage 2: 360-deg finger ring spin around [0,0,0]; Stage 3: lock
+            let rise_y = if pull_t < 0.28 {
+                let k = pull_t / 0.28;
+                let s = k * k * (3.0 - 2.0 * k);
+                -0.16 * (1.0 - s)
+            } else {
+                0.0
+            };
+            let spin_rad = if pull_t < 0.20 {
+                0.0
+            } else if pull_t < 0.80 {
+                let k = (pull_t - 0.20) / 0.60;
+                let s = k * k * (3.0 - 2.0 * k);
+                std::f32::consts::TAU * s
+            } else {
+                0.0
+            };
+            let lock_tilt = if pull_t >= 0.78 {
+                let k = ((pull_t - 0.78) / 0.22).clamp(0.0, 1.0);
+                (k * std::f32::consts::PI).sin() * 0.10
+            } else {
+                0.0
+            };
+
+            // Crisp diagonal melee slash arc
+            let slash_arc = if slash_t > 0.0 {
+                if slash_t < 0.42 {
+                    let k = slash_t / 0.42;
+                    k * k * (3.0 - 2.0 * k)
+                } else {
+                    let k = (slash_t - 0.42) / 0.58;
+                    1.0 - (k * k * (3.0 - 2.0 * k))
+                }
+            } else {
+                0.0
+            };
+
+            let pos = Vec3::new(
+                (0.175 - 0.16 * slash_arc) * hand_sign + pose.sway_x,
+                -0.165 + rise_y + 0.045 * slash_arc + pose.sway_y,
+                -0.31 - 0.095 * slash_arc,
+            );
+            let rot = Quat::from_rotation_y((0.46 - 1.15 * slash_arc) * hand_sign)
+                * Quat::from_rotation_z((-0.56 + 1.05 * slash_arc) * hand_sign + pose.strafe_roll_rad)
+                * Quat::from_rotation_x(-0.22 + spin_rad + lock_tilt - 0.55 * slash_arc);
+
+            let model = Mat4::from_scale_rotation_translation(Vec3::ONE, rot, pos).to_cols_array_2d();
+            // [0] Obsidian curved handle/blade/ring, [1] Silver inner bevel, [2] Glowing violet runes (unlit)
+            self.vm_karambit_instances.push(InstanceRaw {
+                model,
+                color_and_flags: [0.094, 0.102, 0.141, 32.0],
+            });
+            self.vm_karambit_instances.push(InstanceRaw {
+                model,
+                color_and_flags: [0.796, 0.835, 0.882, 32.0],
+            });
+            self.vm_karambit_instances.push(InstanceRaw {
+                model,
+                color_and_flags: [0.690, 0.380, 0.988, 16.0 + 32.0],
+            });
+            return;
+        }
+
         let ads = pose.ads_blend.clamp(0.0, 1.0);
         let (hip_pos, ads_pos, muzzle_y, muzzle_z, flash_scale, parts) =
             weapon_viewmodel_recipe(pose.weapon);
 
+        let cant_shift_x = -(pose.bolt_roll_rad / 0.25).clamp(0.0, 1.2) * 0.025 * hand_sign;
         let base_pos = Vec3::new(
-            (hip_pos[0] + (ads_pos[0] - hip_pos[0]) * ads) * hand_sign + pose.sway_x,
+            (hip_pos[0] + (ads_pos[0] - hip_pos[0]) * ads) * hand_sign
+                + cant_shift_x
+                + pose.sway_x,
             hip_pos[1]
                 + (ads_pos[1] - hip_pos[1]) * ads
                 + pose.sway_y
+                + pose.draw_offset_y
                 + pose.reload_drop_y
                 - pose.recoil_pitch_rad * 0.08,
             hip_pos[2] + (ads_pos[2] - hip_pos[2]) * ads + pose.recoil_kick_z,
@@ -331,20 +407,38 @@ impl SceneBatch {
 
         let base_yaw = -0.055 * (1.0 - 0.72 * ads) * hand_sign;
         let gun_rot = Quat::from_rotation_y(base_yaw)
-            * Quat::from_rotation_x(pose.recoil_pitch_rad + pose.reload_tilt_pitch_rad)
-            * Quat::from_rotation_z(pose.strafe_roll_rad + pose.reload_tilt_roll_rad * hand_sign);
+            * Quat::from_rotation_x(
+                pose.recoil_pitch_rad + pose.draw_pitch_rad + pose.reload_tilt_pitch_rad,
+            )
+            * Quat::from_rotation_z(
+                pose.strafe_roll_rad
+                    + (pose.reload_tilt_roll_rad + pose.bolt_roll_rad) * hand_sign,
+            );
 
         for part in parts {
             let role_offset = match part.role {
                 VmPartRole::Body => Vec3::ZERO,
                 VmPartRole::Magazine => pose.mag_offset,
                 VmPartRole::Bolt => Vec3::new(0.0, 0.0, pose.bolt_offset_z),
-                VmPartRole::Cylinder => Vec3::new(pose.cyl_swing_x * hand_sign, 0.0, 0.0),
             };
-            let local_off =
-                Vec3::new(part.offset[0] * hand_sign, part.offset[1], part.offset[2]) + role_offset;
-            let part_rot = gun_rot * Quat::from_rotation_x(part.pitch_deg.to_radians());
-            let world_center = base_pos + gun_rot * local_off;
+            let local_base = Vec3::new(part.offset[0] * hand_sign, part.offset[1], part.offset[2]);
+            let (local_pos, part_rot) = if matches!(part.role, VmPartRole::Bolt)
+                && pose.bolt_handle_rot_rad.abs() > 1e-4
+            {
+                let pivot = Vec3::new(0.016 * hand_sign, part.offset[1], part.offset[2]);
+                let handle_lift = Quat::from_rotation_z(pose.bolt_handle_rot_rad * hand_sign);
+                let swung = pivot + handle_lift * (local_base - pivot) + role_offset;
+                (
+                    swung,
+                    gun_rot * handle_lift * Quat::from_rotation_x(part.pitch_deg.to_radians()),
+                )
+            } else {
+                (
+                    local_base + role_offset,
+                    gun_rot * Quat::from_rotation_x(part.pitch_deg.to_radians()),
+                )
+            };
+            let world_center = base_pos + gun_rot * local_pos;
             let model = Mat4::from_scale_rotation_translation(
                 Vec3::from_array(part.size),
                 part_rot,
@@ -552,7 +646,7 @@ impl SceneBatch {
 
         self.push_sphere(
             layout.head_center,
-            Vec3::splat(layout.head_radius * 2.0),
+            Vec3::splat(layout.head_visual_radius * 2.0),
             head_col,
             4 | 8,
         );
@@ -695,6 +789,9 @@ pub struct RenderContext {
     box_mesh: MeshSlice,
     sphere_mesh: MeshSlice,
     cylinder_mesh: MeshSlice,
+    karambit_body_mesh: MeshSlice,
+    karambit_edge_mesh: MeshSlice,
+    karambit_core_mesh: MeshSlice,
     instance_buffer: wgpu::Buffer,
     vm_instance_buffer: wgpu::Buffer,
     uniform_buffer: wgpu::Buffer,
@@ -802,7 +899,16 @@ impl RenderContext {
             || (fmt_flags.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_X4)
                 && depth_flags.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_X4));
 
-        let (vertices, indices, box_mesh, sphere_mesh, cylinder_mesh) = build_geometry();
+        let (
+            vertices,
+            indices,
+            box_mesh,
+            sphere_mesh,
+            cylinder_mesh,
+            karambit_body_mesh,
+            karambit_edge_mesh,
+            karambit_core_mesh,
+        ) = build_geometry();
         let vertex_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("scene_vertex_buffer"),
             contents: bytemuck::cast_slice(&vertices),
@@ -999,6 +1105,9 @@ impl RenderContext {
             box_mesh,
             sphere_mesh,
             cylinder_mesh,
+            karambit_body_mesh,
+            karambit_edge_mesh,
+            karambit_core_mesh,
             instance_buffer,
             vm_instance_buffer,
             uniform_buffer,
@@ -1188,8 +1297,10 @@ impl RenderContext {
 
         let vm_box_count = batch.vm_box_instances.len() as u32;
         let vm_cyl_count = batch.vm_cyl_instances.len() as u32;
-        let has_viewmodel = vm_box_count > 0 || vm_cyl_count > 0;
+        let vm_karambit_count = batch.vm_karambit_instances.len() as u32;
+        let has_viewmodel = vm_box_count > 0 || vm_cyl_count > 0 || vm_karambit_count == 3;
         let vm_cyl_offset_bytes = u64::from(vm_box_count) * inst_stride;
+        let vm_karambit_offset_bytes = vm_cyl_offset_bytes + u64::from(vm_cyl_count) * inst_stride;
         if has_viewmodel {
             let vm_uniforms = SceneUniforms {
                 view_proj: viewmodel_proj.to_cols_array_2d(),
@@ -1211,6 +1322,13 @@ impl RenderContext {
                     &self.vm_instance_buffer,
                     vm_cyl_offset_bytes,
                     bytemuck::cast_slice(&batch.vm_cyl_instances),
+                );
+            }
+            if vm_karambit_count > 0 {
+                self.queue.write_buffer(
+                    &self.vm_instance_buffer,
+                    vm_karambit_offset_bytes,
+                    bytemuck::cast_slice(&batch.vm_karambit_instances),
                 );
             }
         }
@@ -1356,6 +1474,27 @@ impl RenderContext {
                         self.cylinder_mesh.base_vertex,
                         0..vm_cyl_count,
                     );
+                }
+                if vm_karambit_count == 3 {
+                    for (slot, slice) in [
+                        self.karambit_body_mesh,
+                        self.karambit_edge_mesh,
+                        self.karambit_core_mesh,
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        let off = vm_karambit_offset_bytes + (slot as u64) * inst_stride;
+                        vm_pass.set_vertex_buffer(
+                            1,
+                            self.vm_instance_buffer.slice(off..off + inst_stride),
+                        );
+                        vm_pass.draw_indexed(
+                            slice.index_offset..slice.index_offset + slice.index_count,
+                            slice.base_vertex,
+                            0..1,
+                        );
+                    }
                 }
             }
         }
@@ -1597,7 +1736,60 @@ fn create_offscreen_targets(
     }
 }
 
-fn build_geometry() -> (Vec<Vertex>, Vec<u32>, MeshSlice, MeshSlice, MeshSlice) {
+fn push_tri(verts: &mut Vec<Vertex>, indices: &mut Vec<u32>, a: Vec3, b: Vec3, c: Vec3) {
+    let base = verts.len() as u32;
+    let n = (b - a).cross(c - a).normalize_or(Vec3::Y).to_array();
+    verts.push(Vertex { pos: a.to_array(), normal: n });
+    verts.push(Vertex { pos: b.to_array(), normal: n });
+    verts.push(Vertex { pos: c.to_array(), normal: n });
+    indices.extend_from_slice(&[base, base + 1, base + 2]);
+}
+
+fn push_quad(
+    verts: &mut Vec<Vertex>,
+    indices: &mut Vec<u32>,
+    p0: Vec3,
+    p1: Vec3,
+    p2: Vec3,
+    p3: Vec3,
+) {
+    let base = verts.len() as u32;
+    let n = (p1 - p0).cross(p2 - p0).normalize_or(Vec3::Y).to_array();
+    verts.push(Vertex { pos: p0.to_array(), normal: n });
+    verts.push(Vertex { pos: p1.to_array(), normal: n });
+    verts.push(Vertex { pos: p2.to_array(), normal: n });
+    verts.push(Vertex { pos: p3.to_array(), normal: n });
+    indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+fn push_karambit_extruded_section(
+    verts: &mut Vec<Vertex>,
+    indices: &mut Vec<u32>,
+    pts: &[(f32, f32, f32)],
+) {
+    // Each cross-section point: (y, z, half_thickness_x)
+    for w in pts.windows(2) {
+        let (y0, z0, x0) = w[0];
+        let (y1, z1, x1) = w[1];
+        let r0 = Vec3::new(x0, y0, z0);
+        let l0 = Vec3::new(-x0, y0, z0);
+        let r1 = Vec3::new(x1, y1, z1);
+        let l1 = Vec3::new(-x1, y1, z1);
+        // Spine top and opposite faces are connected by caller across pairs
+        push_quad(verts, indices, r0, l0, l1, r1);
+    }
+}
+
+fn build_geometry() -> (
+    Vec<Vertex>,
+    Vec<u32>,
+    MeshSlice,
+    MeshSlice,
+    MeshSlice,
+    MeshSlice,
+    MeshSlice,
+    MeshSlice,
+) {
     let mut verts = Vec::new();
     let mut indices = Vec::new();
 
@@ -1718,7 +1910,162 @@ fn build_geometry() -> (Vec<Vertex>, Vec<u32>, MeshSlice, MeshSlice, MeshSlice) 
         base_vertex: cyl_base_vert,
     };
 
-    (verts, indices, box_mesh, sphere_mesh, cylinder_mesh)
+    // 4. Baked Low-Poly Reaver Karambit (~220 tris total across Body, Silver Edge, Violet Core)
+    // Pivot [0, 0, 0] sits squarely inside the hollow octagonal finger ring.
+    let k_body_idx = indices.len() as u32;
+    let ring_segs = 8_u32;
+    let r_out = 0.022_f32;
+    let r_in = 0.013_f32;
+    let ring_hx = 0.0085_f32;
+    for i in 0..ring_segs {
+        let a0 = std::f32::consts::TAU * (i as f32) / (ring_segs as f32);
+        let a1 = std::f32::consts::TAU * ((i + 1) as f32) / (ring_segs as f32);
+        let (s0, c0) = a0.sin_cos();
+        let (s1, c1) = a1.sin_cos();
+        let o0r = Vec3::new(ring_hx, s0 * r_out, c0 * r_out);
+        let o1r = Vec3::new(ring_hx, s1 * r_out, c1 * r_out);
+        let o0l = Vec3::new(-ring_hx, s0 * r_out, c0 * r_out);
+        let o1l = Vec3::new(-ring_hx, s1 * r_out, c1 * r_out);
+        let i0r = Vec3::new(ring_hx, s0 * r_in, c0 * r_in);
+        let i1r = Vec3::new(ring_hx, s1 * r_in, c1 * r_in);
+        let i0l = Vec3::new(-ring_hx, s0 * r_in, c0 * r_in);
+        let i1l = Vec3::new(-ring_hx, s1 * r_in, c1 * r_in);
+        push_quad(&mut verts, &mut indices, o0r, o1r, o1l, o0l);
+        push_quad(&mut verts, &mut indices, i0l, i1l, i1r, i0r);
+        push_quad(&mut verts, &mut indices, i0r, i1r, o1r, o0r);
+        push_quad(&mut verts, &mut indices, o0l, o1l, i1l, i0l);
+    }
+
+    // Faceted Reaver ergonomic handle + curved talon spine profile (extending forward along -Z)
+    let spine: [(f32, f32, f32); 9] = [
+        (0.014, -0.016, 0.0095),
+        (0.016, -0.048, 0.0110),
+        (0.020, -0.086, 0.0115),
+        (0.024, -0.118, 0.0090),
+        (0.018, -0.156, 0.0065),
+        (0.002, -0.194, 0.0052),
+        (-0.020, -0.226, 0.0038),
+        (-0.044, -0.246, 0.0024),
+        (-0.064, -0.254, 0.0008),
+    ];
+    let belly: [(f32, f32, f32); 9] = [
+        (-0.014, -0.016, 0.0095),
+        (-0.012, -0.048, 0.0110),
+        (-0.008, -0.086, 0.0115),
+        (-0.002, -0.118, 0.0070),
+        (-0.006, -0.154, 0.0045),
+        (-0.018, -0.188, 0.0035),
+        (-0.036, -0.214, 0.0026),
+        (-0.052, -0.234, 0.0018),
+        (-0.064, -0.254, 0.0008),
+    ];
+    push_karambit_extruded_section(&mut verts, &mut indices, &spine);
+    for w in 0..8 {
+        let (sy0, sz0, sx0) = spine[w];
+        let (sy1, sz1, sx1) = spine[w + 1];
+        let (by0, bz0, bx0) = belly[w];
+        let (by1, bz1, bx1) = belly[w + 1];
+        // Right & Left obsidian blade bevel cheeks
+        push_quad(
+            &mut verts,
+            &mut indices,
+            Vec3::new(sx0, sy0, sz0),
+            Vec3::new(sx1, sy1, sz1),
+            Vec3::new(bx1, by1, bz1),
+            Vec3::new(bx0, by0, bz0),
+        );
+        push_quad(
+            &mut verts,
+            &mut indices,
+            Vec3::new(-bx0, by0, bz0),
+            Vec3::new(-bx1, by1, bz1),
+            Vec3::new(-sx1, sy1, sz1),
+            Vec3::new(-sx0, sy0, sz0),
+        );
+    }
+    let karambit_body_mesh = MeshSlice {
+        index_offset: k_body_idx,
+        index_count: indices.len() as u32 - k_body_idx,
+        base_vertex: 0,
+    };
+
+    // Silver metallic inner cutting edge bevel along inner concave curve
+    let k_edge_idx = indices.len() as u32;
+    let sharp_edge: [(f32, f32, f32); 6] = [
+        (-0.004, -0.118, 0.0006),
+        (-0.014, -0.154, 0.0006),
+        (-0.028, -0.188, 0.0005),
+        (-0.045, -0.214, 0.0004),
+        (-0.058, -0.234, 0.0003),
+        (-0.066, -0.256, 0.0002),
+    ];
+    for w in 0..5 {
+        let (by0, bz0, bx0) = belly[w + 3];
+        let (by1, bz1, bx1) = belly[w + 4];
+        let (ey0, ez0, _) = sharp_edge[w];
+        let (ey1, ez1, _) = sharp_edge[w + 1];
+        push_quad(
+            &mut verts,
+            &mut indices,
+            Vec3::new(bx0, by0, bz0),
+            Vec3::new(bx1, by1, bz1),
+            Vec3::new(0.0, ey1, ez1),
+            Vec3::new(0.0, ey0, ez0),
+        );
+        push_quad(
+            &mut verts,
+            &mut indices,
+            Vec3::new(0.0, ey0, ez0),
+            Vec3::new(0.0, ey1, ez1),
+            Vec3::new(-bx1, by1, bz1),
+            Vec3::new(-bx0, by0, bz0),
+        );
+    }
+    let karambit_edge_mesh = MeshSlice {
+        index_offset: k_edge_idx,
+        index_count: indices.len() as u32 - k_edge_idx,
+        base_vertex: 0,
+    };
+
+    // Glowing violet Reaver core runes inlaid cleanly along handle guard & talon fuller
+    let k_core_idx = indices.len() as u32;
+    for (cy, cz, len_z, rad_y, ridge_x) in [
+        (0.008, -0.058, 0.014, 0.0045, 0.0122),
+        (0.011, -0.095, 0.013, 0.0045, 0.0126),
+        (0.006, -0.140, 0.016, 0.0042, 0.0080),
+        (-0.010, -0.184, 0.015, 0.0038, 0.0058),
+    ] {
+        for side in [-1.0_f32, 1.0_f32] {
+            let x = side * ridge_x;
+            let p_front = Vec3::new(x, cy, cz - len_z);
+            let p_back = Vec3::new(x, cy, cz + len_z);
+            let p_top = Vec3::new(x + side * 0.002, cy + rad_y, cz);
+            let p_bot = Vec3::new(x + side * 0.002, cy - rad_y, cz);
+            if side > 0.0 {
+                push_tri(&mut verts, &mut indices, p_front, p_bot, p_top);
+                push_tri(&mut verts, &mut indices, p_back, p_top, p_bot);
+            } else {
+                push_tri(&mut verts, &mut indices, p_front, p_top, p_bot);
+                push_tri(&mut verts, &mut indices, p_back, p_bot, p_top);
+            }
+        }
+    }
+    let karambit_core_mesh = MeshSlice {
+        index_offset: k_core_idx,
+        index_count: indices.len() as u32 - k_core_idx,
+        base_vertex: 0,
+    };
+
+    (
+        verts,
+        indices,
+        box_mesh,
+        sphere_mesh,
+        cylinder_mesh,
+        karambit_body_mesh,
+        karambit_edge_mesh,
+        karambit_core_mesh,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -1732,7 +2079,6 @@ enum VmPartRole {
     Body,
     Magazine,
     Bolt,
-    Cylinder,
 }
 
 #[derive(Clone, Copy)]
@@ -1804,71 +2150,36 @@ const VM_STEEL: [f32; 3] = [0.361, 0.400, 0.471];
 const VM_ACCENT_RED: [f32; 3] = [1.000, 0.275, 0.333];
 const VM_ACCENT_CYAN: [f32; 3] = [0.220, 0.741, 0.973];
 
-const VANDAL_PARTS: &[VmPartSpec] = &[
-    // Tapered AK receiver + dust cover + Picatinny rail
-    vm_box([0.0, 0.0, 0.0], [0.056, 0.086, 0.36], 0.0, VM_GUNMETAL),
-    vm_box([0.0, 0.048, 0.01], [0.046, 0.018, 0.33], 0.0, VM_POLYMER),
-    vm_box([0.0, 0.060, 0.01], [0.026, 0.010, 0.26], 0.0, VM_STEEL),
-    // Handguard + steel cooling vents
-    vm_box([0.0, 0.008, -0.25], [0.048, 0.064, 0.19], 0.0, VM_POLYMER),
-    vm_box([0.0, 0.018, -0.25], [0.052, 0.014, 0.14], 0.0, VM_STEEL),
-    // Connected front gas block rising seamlessly into hooded iron sight + red post
-    vm_box([0.0, 0.036, -0.34], [0.024, 0.036, 0.032], 0.0, VM_GUNMETAL),
-    vm_box([0.0, 0.056, -0.34], [0.016, 0.018, 0.024], 0.0, VM_STEEL),
-    vm_box_role([0.0, 0.062, -0.34], [0.006, 0.010, 0.008], 0.0, VM_ACCENT_RED, VmPartRole::Body, 16 | 32),
-    // Barrel + muzzle brake
-    vm_cyl([0.0, 0.014, -0.45], [0.022, 0.022, 0.24], 0.0, VM_STEEL, 32),
-    vm_box([0.0, 0.014, -0.58], [0.034, 0.032, 0.046], 0.0, VM_GUNMETAL),
-    // Stock + pistol grip
-    vm_box([0.0, -0.016, 0.27], [0.042, 0.088, 0.20], 0.0, VM_POLYMER),
-    vm_box([0.0, -0.075, 0.11], [0.038, 0.108, 0.050], -18.0, VM_POLYMER),
-    // Charging handle (animated Bolt)
-    vm_box_role([0.032, 0.028, -0.04], [0.022, 0.014, 0.036], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
-    // Curved AK Magazine (animated Magazine)
-    vm_box_role([0.0, -0.085, -0.07], [0.034, 0.11, 0.060], 14.0, VM_POLYMER, VmPartRole::Magazine, 32),
-    vm_box_role([0.0, -0.168, -0.095], [0.032, 0.088, 0.054], 26.0, VM_GUNMETAL, VmPartRole::Magazine, 32),
+const RIFLE_PARTS: &[VmPartSpec] = &[
+    // Sleek semi-auto Guardian-style marksman receiver + full-length Picatinny rail
+    vm_box([0.0, 0.004, 0.01], [0.050, 0.082, 0.36], 0.0, VM_GUNMETAL),
+    vm_box([0.0, 0.048, -0.02], [0.040, 0.016, 0.42], 0.0, VM_POLYMER),
+    vm_box([0.0, 0.058, -0.02], [0.024, 0.008, 0.38], 0.0, VM_STEEL),
+    // Micro-reflex optic frame + radiant crimson reticle dot
+    vm_box([0.0, 0.072, 0.04], [0.028, 0.024, 0.056], 0.0, VM_POLYMER),
+    vm_box_role([0.0, 0.074, 0.04], [0.007, 0.007, 0.010], 0.0, VM_ACCENT_RED, VmPartRole::Body, 16 | 32),
+    // Slim extended floating handguard + steel M-LOK vent slots
+    vm_box([0.0, 0.010, -0.25], [0.044, 0.056, 0.24], 0.0, VM_POLYMER),
+    vm_box([0.0, 0.016, -0.25], [0.048, 0.012, 0.18], 0.0, VM_STEEL),
+    // Front iron post + precision long barrel + 3-prong compensator
+    vm_box([0.0, 0.042, -0.35], [0.014, 0.024, 0.022], 0.0, VM_STEEL),
+    vm_cyl([0.0, 0.014, -0.49], [0.021, 0.021, 0.28], 0.0, VM_STEEL, 32),
+    vm_box([0.0, 0.014, -0.64], [0.028, 0.028, 0.048], 0.0, VM_GUNMETAL),
+    // Marksman stock + textured pistol grip
+    vm_box([0.0, -0.012, 0.27], [0.040, 0.082, 0.20], 0.0, VM_POLYMER),
+    vm_box([0.0, -0.074, 0.11], [0.036, 0.105, 0.048], -18.0, VM_POLYMER),
+    // Side charging bolt handle + straight 12-round DMR magazine
+    vm_box_role([0.032, 0.028, -0.03], [0.022, 0.013, 0.032], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
+    vm_box_role([0.0, -0.088, -0.06], [0.032, 0.115, 0.062], 4.0, VM_GUNMETAL, VmPartRole::Magazine, 32),
+    vm_box_role([0.0, -0.145, -0.06], [0.034, 0.014, 0.064], 4.0, VM_ACCENT_RED, VmPartRole::Magazine, 16 | 32),
 ];
 
-const PHANTOM_PARTS: &[VmPartSpec] = &[
-    // Sleek futuristic receiver + full-length rail
-    vm_box([0.0, 0.004, 0.02], [0.052, 0.080, 0.34], 0.0, VM_GUNMETAL),
-    vm_box([0.0, 0.050, -0.04], [0.030, 0.014, 0.42], 0.0, VM_STEEL),
-    // Holo sight housing + glowing cyan reticle dot
-    vm_box([0.0, 0.070, 0.05], [0.032, 0.026, 0.068], 0.0, VM_POLYMER),
-    vm_box_role([0.0, 0.072, 0.05], [0.008, 0.008, 0.010], 0.0, VM_ACCENT_CYAN, VmPartRole::Body, 16 | 32),
-    // Angled handguard + collar + cylindrical suppressor
-    vm_box([0.0, 0.008, -0.22], [0.046, 0.058, 0.18], 0.0, VM_GUNMETAL),
-    vm_cyl([0.0, 0.014, -0.31], [0.050, 0.050, 0.035], 0.0, VM_STEEL, 32),
-    vm_cyl([0.0, 0.014, -0.47], [0.044, 0.044, 0.36], 0.0, VM_POLYMER, 32),
-    vm_cyl([0.0, 0.014, -0.65], [0.040, 0.040, 0.022], 0.0, VM_STEEL, 32),
-    // Stock + grip + bolt + straight tactical mag
-    vm_box([0.0, -0.012, 0.25], [0.042, 0.076, 0.18], 0.0, VM_POLYMER),
-    vm_box([0.0, -0.072, 0.10], [0.036, 0.10, 0.048], -16.0, VM_POLYMER),
-    vm_box_role([0.0, 0.034, 0.18], [0.028, 0.014, 0.032], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
-    vm_box_role([0.0, -0.105, -0.06], [0.032, 0.14, 0.056], 6.0, VM_POLYMER, VmPartRole::Magazine, 32),
-    vm_box_role([0.0, -0.135, -0.06], [0.034, 0.012, 0.058], 6.0, VM_ACCENT_CYAN, VmPartRole::Magazine, 16 | 32),
-];
-
-const SHERIFF_PARTS: &[VmPartSpec] = &[
-    // Heavy revolver frame + ribbed ventilated shroud + connected blade sight
-    vm_box([0.0, 0.0, 0.02], [0.040, 0.076, 0.18], 0.0, VM_GUNMETAL),
-    vm_box([0.0, 0.024, -0.21], [0.036, 0.052, 0.28], 0.0, VM_STEEL),
-    vm_box([0.0, 0.054, -0.21], [0.022, 0.012, 0.28], 0.0, VM_POLYMER),
-    vm_box([0.0, 0.064, -0.33], [0.010, 0.014, 0.020], 0.0, VM_STEEL),
-    vm_box_role([0.0, 0.068, -0.33], [0.006, 0.008, 0.010], 0.0, VM_ACCENT_RED, VmPartRole::Body, 16 | 32),
-    // 6-chamber fluted cylinder (swings out on reload)
-    vm_cyl_role([0.0, 0.016, -0.02], [0.062, 0.062, 0.088], 0.0, VM_STEEL, VmPartRole::Cylinder, 32),
-    // Ergonomic grip + hammer spur
-    vm_box([0.0, -0.078, 0.12], [0.038, 0.125, 0.056], -24.0, VM_POLYMER),
-    vm_box_role([0.0, 0.048, 0.10], [0.016, 0.024, 0.030], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
-];
-
-const OPERATOR_PARTS: &[VmPartSpec] = &[
-    // Sniper chassis + cheek-rest stock
+const AWP_PARTS: &[VmPartSpec] = &[
+    // Heavy anti-materiel sniper chassis + raised cheek-rest stock
     vm_box([0.0, -0.004, 0.04], [0.062, 0.094, 0.46], 0.0, VM_GUNMETAL),
     vm_box([0.0, -0.014, 0.34], [0.050, 0.102, 0.24], 0.0, VM_POLYMER),
     vm_box([0.0, 0.050, 0.02], [0.036, 0.014, 0.28], 0.0, VM_STEEL),
-    // Raised dual-ring telescopic scope + lens
+    // Raised dual-ring 5.0x telescopic scope + objective bell + illuminated lens
     vm_box([0.0, 0.070, -0.04], [0.044, 0.032, 0.024], 0.0, VM_POLYMER),
     vm_box([0.0, 0.070, 0.08], [0.044, 0.032, 0.024], 0.0, VM_POLYMER),
     vm_cyl([0.0, 0.084, 0.01], [0.042, 0.042, 0.28], 0.0, VM_POLYMER, 32),
@@ -1877,20 +2188,44 @@ const OPERATOR_PARTS: &[VmPartSpec] = &[
     // Heavy fluted barrel + rectangular muzzle brake
     vm_cyl([0.0, 0.018, -0.46], [0.030, 0.030, 0.56], 0.0, VM_STEEL, 32),
     vm_box([0.0, 0.018, -0.76], [0.048, 0.036, 0.075], 0.0, VM_GUNMETAL),
-    // Grip + side bolt handle + sniper magazine
+    // Grip + prominent bolt stem & sphere knob + 5-round box magazine
     vm_box([0.0, -0.085, 0.16], [0.040, 0.11, 0.052], -18.0, VM_POLYMER),
-    vm_box_role([0.038, 0.022, 0.06], [0.030, 0.014, 0.022], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
+    vm_box_role([0.036, 0.024, 0.05], [0.038, 0.013, 0.020], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
+    vm_cyl_role([0.056, 0.018, 0.05], [0.022, 0.022, 0.022], 0.0, VM_ACCENT_CYAN, VmPartRole::Bolt, 32),
     vm_box_role([0.0, -0.095, -0.05], [0.042, 0.11, 0.085], 4.0, VM_POLYMER, VmPartRole::Magazine, 32),
+];
+
+const SCOUT_PARTS: &[VmPartSpec] = &[
+    // Sleek lightweight Scout/Marshal frame (fluted thin barrel, compact 2.5x optic, skeletonized stock)
+    vm_box([0.0, 0.002, 0.02], [0.044, 0.068, 0.38], 0.0, VM_STEEL),
+    vm_box([0.0, 0.040, 0.00], [0.026, 0.012, 0.24], 0.0, VM_GUNMETAL),
+    // Compact low-profile 2.5x scope + front ring + glowing sky lens
+    vm_box([0.0, 0.054, -0.02], [0.030, 0.022, 0.018], 0.0, VM_POLYMER),
+    vm_box([0.0, 0.054, 0.06], [0.030, 0.022, 0.018], 0.0, VM_POLYMER),
+    vm_cyl([0.0, 0.065, 0.01], [0.032, 0.032, 0.20], 0.0, VM_POLYMER, 32),
+    vm_cyl([0.0, 0.065, 0.112], [0.026, 0.026, 0.008], 0.0, VM_ACCENT_CYAN, 16 | 32),
+    // Slim light forend + thinner fluted barrel + tapered crown (no blocky brake)
+    vm_box([0.0, 0.006, -0.24], [0.036, 0.040, 0.16], 0.0, VM_POLYMER),
+    vm_cyl([0.0, 0.014, -0.44], [0.018, 0.018, 0.50], 0.0, VM_STEEL, 32),
+    vm_cyl([0.0, 0.014, -0.70], [0.022, 0.022, 0.026], 0.0, VM_GUNMETAL, 32),
+    // Skeletonized twin-rail stock + pistol grip
+    vm_box([0.0, 0.006, 0.29], [0.028, 0.022, 0.18], 0.0, VM_GUNMETAL),
+    vm_box([0.0, -0.034, 0.29], [0.024, 0.018, 0.17], -10.0, VM_GUNMETAL),
+    vm_box([0.0, -0.008, 0.38], [0.034, 0.088, 0.026], 0.0, VM_POLYMER),
+    vm_box([0.0, -0.072, 0.12], [0.032, 0.095, 0.044], -20.0, VM_POLYMER),
+    // Agile right-side bolt handle + flush 5-round box mag
+    vm_box_role([0.030, 0.022, 0.04], [0.032, 0.011, 0.018], 0.0, VM_STEEL, VmPartRole::Bolt, 32),
+    vm_box_role([0.0, -0.066, -0.05], [0.032, 0.062, 0.070], 3.0, VM_POLYMER, VmPartRole::Magazine, 32),
 ];
 
 fn weapon_viewmodel_recipe(
     weapon: WeaponId,
 ) -> ([f32; 3], [f32; 3], f32, f32, f32, &'static [VmPartSpec]) {
     match weapon {
-        WeaponId::Vandal => ([0.19, -0.19, -0.42], [0.075, -0.125, -0.35], 0.014, -0.60, 0.11, VANDAL_PARTS),
-        WeaponId::Phantom => ([0.19, -0.185, -0.41], [0.075, -0.122, -0.34], 0.014, -0.66, 0.045, PHANTOM_PARTS),
-        WeaponId::Sheriff => ([0.17, -0.165, -0.42], [0.068, -0.118, -0.36], 0.024, -0.37, 0.13, SHERIFF_PARTS),
-        WeaponId::Operator => ([0.20, -0.20, -0.46], [0.08, -0.14, -0.40], 0.018, -0.81, 0.16, OPERATOR_PARTS),
+        WeaponId::Rifle => ([0.19, -0.19, -0.42], [0.075, -0.125, -0.35], 0.014, -0.66, 0.10, RIFLE_PARTS),
+        WeaponId::Awp => ([0.20, -0.20, -0.46], [0.08, -0.14, -0.40], 0.018, -0.81, 0.16, AWP_PARTS),
+        WeaponId::Scout => ([0.185, -0.185, -0.44], [0.075, -0.132, -0.38], 0.014, -0.73, 0.11, SCOUT_PARTS),
+        WeaponId::Karambit => ([0.175, -0.165, -0.31], [0.175, -0.165, -0.31], 0.0, -0.26, 0.0, &[]),
     }
 }
 
@@ -1925,34 +2260,48 @@ mod tests {
         let mut batch = SceneBatch::new();
         let initial_box_cap = batch.vm_box_instances.capacity();
         let initial_cyl_cap = batch.vm_cyl_instances.capacity();
+        let initial_kar_cap = batch.vm_karambit_instances.capacity();
 
         for weapon in WeaponId::ALL {
             for left_handed in [false, true] {
                 let pose = ViewmodelPose {
                     weapon,
                     hidden: false,
-                    show_muzzle_flash: true,
+                    show_muzzle_flash: !weapon.is_melee(),
                     recoil_kick_z: 0.04,
                     recoil_pitch_rad: 0.05,
                     sway_x: 0.0,
                     sway_y: 0.0,
                     strafe_roll_rad: 0.0,
                     ads_blend: 0.0,
+                    draw_offset_y: 0.0,
+                    draw_pitch_rad: 0.0,
                     reload_t: 0.0,
                     reload_tilt_roll_rad: 0.0,
                     reload_tilt_pitch_rad: 0.0,
                     reload_drop_y: 0.0,
                     mag_offset: Vec3::ZERO,
                     bolt_offset_z: 0.0,
+                    bolt_roll_rad: 0.0,
+                    bolt_handle_rot_rad: 0.0,
+                    karambit_pullout_t: 0.6,
+                    karambit_slash_t: 0.3,
                     cyl_swing_x: 0.0,
                 };
                 batch.populate_viewmodel(pose, true, left_handed);
-                let total = batch.vm_box_instances.len() + batch.vm_cyl_instances.len();
-                assert!(total >= 7, "weapon {:?} should build procedural geometry", weapon);
+                let total = batch.vm_box_instances.len()
+                    + batch.vm_cyl_instances.len()
+                    + batch.vm_karambit_instances.len();
+                if weapon == WeaponId::Karambit {
+                    assert_eq!(batch.vm_karambit_instances.len(), 3);
+                } else {
+                    assert!(total >= 12, "weapon {:?} should build procedural geometry", weapon);
+                }
                 for inst in batch
                     .vm_box_instances
                     .iter()
                     .chain(batch.vm_cyl_instances.iter())
+                    .chain(batch.vm_karambit_instances.iter())
                 {
                     let m = Mat4::from_cols_array_2d(&inst.model);
                     assert!(m.determinant() > 0.0, "positive scale preserves CCW winding");
@@ -1960,9 +2309,9 @@ mod tests {
             }
         }
 
-        // Hidden via settings or Operator scope emits 0 viewmodel instances
+        // Hidden via settings or AWP scope emits 0 viewmodel instances
         let scoped = ViewmodelPose {
-            weapon: WeaponId::Operator,
+            weapon: WeaponId::Awp,
             hidden: true,
             show_muzzle_flash: false,
             recoil_kick_z: 0.0,
@@ -1971,16 +2320,26 @@ mod tests {
             sway_y: 0.0,
             strafe_roll_rad: 0.0,
             ads_blend: 1.0,
+            draw_offset_y: 0.0,
+            draw_pitch_rad: 0.0,
             reload_t: 0.0,
             reload_tilt_roll_rad: 0.0,
             reload_tilt_pitch_rad: 0.0,
             reload_drop_y: 0.0,
             mag_offset: Vec3::ZERO,
             bolt_offset_z: 0.0,
+            bolt_roll_rad: 0.0,
+            bolt_handle_rot_rad: 0.0,
+            karambit_pullout_t: 0.0,
+            karambit_slash_t: 0.0,
             cyl_swing_x: 0.0,
         };
         batch.populate_viewmodel(scoped, true, false);
-        assert!(batch.vm_box_instances.is_empty() && batch.vm_cyl_instances.is_empty());
+        assert!(
+            batch.vm_box_instances.is_empty()
+                && batch.vm_cyl_instances.is_empty()
+                && batch.vm_karambit_instances.is_empty()
+        );
 
         batch.populate_viewmodel(
             ViewmodelPose {
@@ -1990,9 +2349,14 @@ mod tests {
             false,
             false,
         );
-        assert!(batch.vm_box_instances.is_empty() && batch.vm_cyl_instances.is_empty());
+        assert!(
+            batch.vm_box_instances.is_empty()
+                && batch.vm_cyl_instances.is_empty()
+                && batch.vm_karambit_instances.is_empty()
+        );
 
         assert_eq!(batch.vm_box_instances.capacity(), initial_box_cap);
         assert_eq!(batch.vm_cyl_instances.capacity(), initial_cyl_cap);
+        assert_eq!(batch.vm_karambit_instances.capacity(), initial_kar_cap);
     }
 }

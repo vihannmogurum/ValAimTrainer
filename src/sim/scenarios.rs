@@ -426,6 +426,7 @@ impl LiveScoreState {
 #[derive(Debug, Clone, Copy)]
 pub struct TickCombatEvent {
     pub shot_fired: bool,
+    pub melee_slash: bool,
     pub weapon: WeaponId,
     pub hit: bool,
     pub headshot: bool,
@@ -885,10 +886,10 @@ impl DrillSession {
         self.metrics.elapsed_sec += TICK_DT_F32;
         self.deadzone_warning_timer_sec = (self.deadzone_warning_timer_sec - TICK_DT_F32).max(0.0);
 
-        if let Some(slot) = input.slot_request
-            && let Some(next_w) = WeaponId::from_slot(slot)
-        {
-            self.weapon.switch_weapon(next_w, &cfg.weapons, false);
+        if input.quick_switch_pressed {
+            self.weapon.quick_switch(&cfg.weapons);
+        } else if let Some(slot) = input.slot_request {
+            self.weapon.equip_slot(slot, &cfg.weapons);
         }
         if self.weapon.hold_to_scope {
             self.weapon.apply_hold_zoom(input.ads_held, &cfg.weapons);
@@ -980,6 +981,7 @@ impl DrillSession {
 
         let mut event = TickCombatEvent {
             shot_fired: false,
+            melee_slash: false,
             weapon: self.weapon.active,
             hit: false,
             headshot: false,
@@ -1011,6 +1013,10 @@ impl DrillSession {
         }
 
         let eye_pos = self.player.pos + Vec3::new(0.0, self.player.eye_height_m, 0.0);
+        if self.weapon.active.is_melee() {
+            event.melee_slash = self.weapon.try_slash(input.fire_just_pressed, &cfg.weapons);
+            return event;
+        }
         if let DrillKind::Gridshot(variant) = self.kind {
             // Instant 1-tap responsiveness in Gridshot (no recoil/cooldown lock on rapid clicks)
             self.weapon.fire_cooldown_sec = 0.0;
@@ -1292,9 +1298,14 @@ impl DrillSession {
             }
             self.metrics.score = self.metrics.adjusted_score();
 
+            let hud_firing_err = if shot.weapon == WeaponId::Awp && !shot.was_scoped {
+                shot.base_spread_deg
+            } else {
+                shot.firing_error_deg
+            };
             self.weapon.error_ring.push(ShootingErrorSample {
                 movement_error_deg: shot.movement_error_deg,
-                firing_error_deg: shot.firing_error_deg,
+                firing_error_deg: hud_firing_err,
                 in_deadzone: shot.in_deadzone,
                 hit: event.hit,
                 headshot: event.headshot,
@@ -1461,14 +1472,14 @@ mod tests {
         let mut hold = DrillSession::new(
             DrillKind::AngleHold(AngleHoldPreset::MidAngle18m),
             RankTierBand::PlatDiamond,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             60,
             60.0,
             &cfg,
         );
         // Sightline from spawn eye must remain unobstructed out to engagement distance (no foreground crate)
-        let eye = Vec3::new(0.0, 1.64, 0.0);
+        let eye = Vec3::new(0.0, 1.66, 0.0);
         for wall in &hold.arena.colliders {
             assert!(
                 wall.intersect_ray(eye, Vec3::NEG_Z, 17.5).is_none(),
@@ -1484,7 +1495,7 @@ mod tests {
         let mut clear = DrillSession::new(
             DrillKind::AngleClear,
             RankTierBand::PlatDiamond,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             60,
             60.0,
@@ -1504,7 +1515,7 @@ mod tests {
             let mut session = DrillSession::new(
                 kind,
                 RankTierBand::PlatDiamond,
-                WeaponId::Vandal,
+                WeaponId::Rifle,
                 ArmorRule::Standard150,
                 60,
                 30.0,
@@ -1531,7 +1542,7 @@ mod tests {
         let mut session = DrillSession::new(
             DrillKind::DeadzoneStrafe,
             RankTierBand::PlatDiamond,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             0,
             0.0,
@@ -1612,7 +1623,7 @@ mod tests {
         let mut session = DrillSession::new(
             DrillKind::Gridshot(GridshotVariant::Ultimate),
             RankTierBand::PlatDiamond,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             0,
             60.0,
@@ -1625,7 +1636,7 @@ mod tests {
             0.0,
         );
 
-        let eye = Vec3::new(0.0, 1.64, 0.0);
+        let eye = Vec3::new(0.0, 1.66, 0.0);
         let fire_tap = ActionInputState {
             fire_just_pressed: true,
             fire_held: true,

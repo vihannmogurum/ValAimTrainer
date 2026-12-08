@@ -209,6 +209,7 @@ pub struct OrientedBoxPart {
 pub struct ArticulatedBotLayout {
     pub head_center: Vec3,
     pub head_radius: f32,
+    pub head_visual_radius: f32,
     pub neck: OrientedBoxPart,
     pub shoulders: OrientedBoxPart,
     pub upper_chest: OrientedBoxPart,
@@ -255,6 +256,7 @@ pub struct AgentHitboxSpec {
     pub standing_height_m: f32,
     pub head_center_y: f32,
     pub head_radius: f32,
+    pub head_visual_radius: f32,
     pub neck_center_y: f32,
     pub neck_radius: f32,
     pub torso_bottom_y: f32,
@@ -263,6 +265,7 @@ pub struct AgentHitboxSpec {
     pub leg_top_y: f32,
     pub leg_bottom_y: f32,
     pub leg_radius: f32,
+    pub arm_radius: f32,
     pub crouch_head_offset_m: f32,
 }
 
@@ -273,6 +276,7 @@ impl AgentHitboxSpec {
             standing_height_m: cfg.standing_height_m.as_f32(),
             head_center_y: cfg.head_center_height_m.as_f32(),
             head_radius: cfg.head_radius_m.as_f32(),
+            head_visual_radius: cfg.head_visual_radius_m.as_f32(),
             neck_center_y: cfg.neck_center_height_m.as_f32(),
             neck_radius: cfg.neck_radius_m.as_f32(),
             torso_bottom_y: cfg.torso_bottom_m.as_f32(),
@@ -281,6 +285,7 @@ impl AgentHitboxSpec {
             leg_top_y: cfg.leg_top_m.as_f32(),
             leg_bottom_y: cfg.leg_bottom_m.as_f32(),
             leg_radius: cfg.leg_radius_m.as_f32(),
+            arm_radius: cfg.arm_radius_m.as_f32(),
             crouch_head_offset_m: cfg.crouch_head_offset_m.as_f32(),
         }
     }
@@ -313,40 +318,44 @@ impl AgentHitboxSpec {
         let neck_y = self.neck_center_y + top_shift * 0.94;
         let neck = OrientedBoxPart {
             center: world_pt(Vec3::new(0.0, neck_y, 0.0)),
-            size: Vec3::new(self.neck_radius * 2.0, 0.055, self.neck_radius * 2.0),
+            size: Vec3::new(self.neck_radius * 2.0, 0.10, self.neck_radius * 2.0),
             rot: facing_rot,
         };
 
         let torso_top = self.torso_top_y + top_shift * 0.90;
-        let pelvis_bot = (self.leg_top_y - 0.36 * crouch).max(0.42);
-        let waist_y = pelvis_bot + (torso_top - pelvis_bot) * 0.40;
+        let pelvis_bot = (self.torso_bottom_y - 0.34 * crouch).max(0.42);
+        let waist_y = pelvis_bot + (torso_top - pelvis_bot) * 0.38;
         let chest_bot = waist_y;
-        let shoulder_bot = (torso_top - 0.10).max(chest_bot + 0.12);
+        let shoulder_bot = (torso_top - 0.12).max(chest_bot + 0.14);
 
         let shoulders = OrientedBoxPart {
             center: world_pt(Vec3::new(0.0, (shoulder_bot + torso_top) * 0.5, 0.0)),
-            size: Vec3::new(0.48, (torso_top - shoulder_bot).max(0.08), 0.23),
+            size: Vec3::new(0.54, (torso_top - shoulder_bot).max(0.10), 0.28),
             rot: facing_rot,
         };
         let upper_chest = OrientedBoxPart {
             center: world_pt(Vec3::new(0.0, (chest_bot + shoulder_bot) * 0.5, 0.0)),
-            size: Vec3::new(0.40, (shoulder_bot - chest_bot).max(0.14), 0.24),
+            size: Vec3::new(0.48, (shoulder_bot - chest_bot).max(0.16), 0.28),
             rot: facing_rot,
         };
         let pelvis = OrientedBoxPart {
             center: world_pt(Vec3::new(0.0, (pelvis_bot + waist_y) * 0.5, 0.0)),
-            size: Vec3::new(0.34, (waist_y - pelvis_bot).max(0.14), 0.20),
+            size: Vec3::new(0.40, (waist_y - pelvis_bot).max(0.16), 0.24),
             rot: facing_rot,
         };
 
         let make_arm = |side: f32| {
             let arm_swing = side * swing;
-            let shoulder = Vec3::new(side * 0.275, torso_top - 0.075, 0.0);
-            let elbow = shoulder + Vec3::new(side * 0.035, -0.25 + crouch * 0.04, 0.05 + arm_swing * 0.14);
-            let hand = elbow + Vec3::new(-side * 0.05, -0.18 + crouch * 0.03, 0.21 + arm_swing * 0.06);
+            let arm_w = self.arm_radius * 2.0;
+            let forearm_w = self.arm_radius * 1.75;
+            let shoulder = Vec3::new(side * 0.295, torso_top - 0.075, 0.0);
+            let elbow =
+                shoulder + Vec3::new(side * 0.035, -0.25 + crouch * 0.04, 0.05 + arm_swing * 0.14);
+            let hand =
+                elbow + Vec3::new(-side * 0.05, -0.18 + crouch * 0.03, 0.21 + arm_swing * 0.06);
             (
-                segment_box_part(foot_pos, facing_rot, shoulder, elbow, 0.105, 0.105),
-                segment_box_part(foot_pos, facing_rot, elbow, hand, 0.090, 0.095),
+                segment_box_part(foot_pos, facing_rot, shoulder, elbow, arm_w, arm_w),
+                segment_box_part(foot_pos, facing_rot, elbow, hand, forearm_w, forearm_w),
             )
         };
         let (left_upper_arm, left_forearm) = make_arm(-1.0);
@@ -354,14 +363,14 @@ impl AgentHitboxSpec {
 
         let make_leg = |side: f32| {
             let leg_swing = -side * swing;
-            let hip = Vec3::new(side * 0.115, pelvis_bot, 0.0);
-            let thigh_len = (pelvis_bot * 0.52).max(0.24);
+            let hip = Vec3::new(side * 0.125, pelvis_bot + 0.02, 0.0);
+            let thigh_len = ((pelvis_bot + 0.02) * 0.52).max(0.24);
             let thigh_pitch = crouch * 0.85 + leg_swing * 0.42;
             let thigh_dir =
                 Vec3::new(side * 0.025, -thigh_pitch.cos(), thigh_pitch.sin()).normalize();
             let knee = hip + thigh_dir * thigh_len;
             let ankle = Vec3::new(
-                side * 0.125,
+                side * 0.135,
                 leg_swing.max(0.0) * 0.055 * amp,
                 -leg_swing * 0.16 - crouch * 0.10,
             );
@@ -371,16 +380,16 @@ impl AgentHitboxSpec {
                     facing_rot,
                     hip,
                     knee,
-                    self.leg_radius * 1.75,
-                    self.leg_radius * 1.80,
+                    self.leg_radius * 2.00,
+                    self.leg_radius * 2.00,
                 ),
                 segment_box_part(
                     foot_pos,
                     facing_rot,
                     knee,
                     ankle,
-                    self.leg_radius * 1.50,
-                    self.leg_radius * 1.65,
+                    self.leg_radius * 1.80,
+                    self.leg_radius * 1.85,
                 ),
             )
         };
@@ -390,6 +399,7 @@ impl AgentHitboxSpec {
         ArticulatedBotLayout {
             head_center,
             head_radius: self.head_radius,
+            head_visual_radius: self.head_visual_radius,
             neck,
             shoulders,
             upper_chest,
@@ -450,17 +460,24 @@ impl AgentHitboxSpec {
         let right = layout.facing_rot * Vec3::X;
 
         let mut best: Option<(HitZone, f32)> = None;
+        let zone_priority = |zone: HitZone| -> u8 {
+            match zone {
+                HitZone::Head => 3,
+                HitZone::Neck | HitZone::Torso => 2,
+                HitZone::Limb => 1,
+            }
+        };
         let mut consider = |zone: HitZone, dist_opt: Option<f32>| {
             if let Some(d) = dist_opt {
                 match best {
                     None => best = Some((zone, d)),
-                    Some((_, best_d)) if d < best_d - 0.002 => best = Some((zone, d)),
-                    Some((HitZone::Neck | HitZone::Torso | HitZone::Limb, best_d))
-                        if zone == HitZone::Head && (d - best_d).abs() <= 0.004 =>
-                    {
-                        best = Some((zone, d));
+                    Some((best_zone, best_d)) => {
+                        let p_new = zone_priority(zone);
+                        let p_best = zone_priority(best_zone);
+                        if p_new > p_best || (p_new == p_best && d < best_d) {
+                            best = Some((zone, d));
+                        }
                     }
-                    _ => {}
                 }
             }
         };
@@ -469,11 +486,18 @@ impl AgentHitboxSpec {
             HitZone::Head,
             intersect_ray_sphere(origin, dir, layout.head_center, layout.head_radius, max_dist),
         );
+        // Smooth capsule neck bridge (y = 1.44..1.54 m standing) preventing chin/collar gaps
+        let top_shift = self.crouch_head_offset_m * pose.crouch_t.clamp(0.0, 1.0);
+        let neck_bot = pose.foot_pos + layout.facing_rot * Vec3::new(0.0, 1.44 + top_shift * 0.92, 0.0);
+        let neck_top = pose.foot_pos + layout.facing_rot * Vec3::new(0.0, 1.54 + top_shift * 0.94, 0.0);
         consider(
             HitZone::Neck,
-            intersect_ray_obb(origin, dir, layout.neck, max_dist),
+            intersect_ray_capsule(origin, dir, neck_bot, neck_top, self.neck_radius, max_dist)
+                .or_else(|| intersect_ray_obb(origin, dir, layout.neck, max_dist)),
         );
-        for torso_part in [layout.shoulders, layout.upper_chest, layout.pelvis] {
+        // Torso hitbox uses generous 0.58 m x 0.32 m upper profile while visual mesh renders 0.54 m x 0.28 m
+        for mut torso_part in [layout.shoulders, layout.upper_chest, layout.pelvis] {
+            torso_part.size += Vec3::new(0.04, 0.01, 0.04);
             consider(
                 HitZone::Torso,
                 intersect_ray_obb(origin, dir, torso_part, max_dist),
@@ -519,9 +543,9 @@ mod tests {
         let cfg = GameConfig::load_from_file("config/game_config.json").expect("config");
         let spec = AgentHitboxSpec::from_config(&cfg.agent);
         let bot_pos = Vec3::new(0.0, 0.0, -20.0);
-        let eye = Vec3::new(0.0, 1.64, 0.0);
+        let eye = Vec3::new(0.0, 1.66, 0.0);
         let head_center = spec.head_world_center(bot_pos, 0.0);
-        assert!((head_center.y - 1.64).abs() < 1e-4);
+        assert!((head_center.y - 1.66).abs() < 1e-4);
 
         let hit = spec
             .raycast_bot(eye, Vec3::NEG_Z, bot_pos, 0.0, 0.0, 100.0)
@@ -534,14 +558,15 @@ mod tests {
         let wall_t = wall.intersect_ray(eye, Vec3::NEG_Z, 100.0);
         assert!(matches!(wall_t, Some(t) if (t - 9.5).abs() < 1e-4));
 
-        // Verify 1:1 shoulder/chest/pelvis/crouch parity with visual layout bounds
+        // Verify generous competitive visual vs hitbox bounds
         let stand = spec.articulated_layout(bot_pos, 0.0, 0.0, 0.0, 0.0);
-        assert!((stand.head_radius - 0.11).abs() < 1e-5);
-        assert!((stand.shoulders.size.x - 0.48).abs() < 1e-4);
-        assert!((stand.shoulders.size.z - 0.23).abs() < 0.02);
+        assert!((stand.head_radius - 0.168).abs() < 1e-5);
+        assert!((stand.head_visual_radius - 0.145).abs() < 1e-5);
+        assert!((stand.shoulders.size.x - 0.54).abs() < 1e-4);
+        assert!((stand.shoulders.size.z - 0.28).abs() < 0.02);
         let chest_hit = spec
             .raycast_bot_pose(
-                Vec3::new(0.21, 1.43, 0.0),
+                Vec3::new(0.26, 1.43, 0.0),
                 Vec3::NEG_Z,
                 BotPoseQuery {
                     foot_pos: bot_pos,
@@ -556,10 +581,10 @@ mod tests {
         assert_eq!(chest_hit.zone, HitZone::Torso);
 
         let crouch_head = spec.head_world_center(bot_pos, 1.0);
-        assert!((crouch_head.y - 1.10).abs() < 1e-4);
+        assert!((crouch_head.y - 1.12).abs() < 1e-4);
         let crouch_hit = spec
             .raycast_bot_pose(
-                Vec3::new(0.0, 1.10, 0.0),
+                Vec3::new(0.0, 1.12, 0.0),
                 Vec3::NEG_Z,
                 BotPoseQuery {
                     foot_pos: bot_pos,
@@ -572,5 +597,44 @@ mod tests {
             )
             .expect("crouch head hit");
         assert_eq!(crouch_hit.zone, HitZone::Head);
+    }
+
+    #[test]
+    fn buffed_hitbox_edges_neck_bridge_and_head_priority_register_cleanly() {
+        let cfg = GameConfig::load_from_file("config/game_config.json").expect("config");
+        let spec = AgentHitboxSpec::from_config(&cfg.agent);
+        let bot_pos = Vec3::new(0.0, 0.0, -18.0);
+        let eye = Vec3::new(0.0, 1.66, 0.0);
+
+        // Rays at 18m offset 0.15m left, right, and above head center still hit generous 0.168m head
+        for target in [
+            Vec3::new(-0.15, 1.66, -18.0),
+            Vec3::new(0.15, 1.66, -18.0),
+            Vec3::new(0.0, 1.81, -18.0),
+        ] {
+            let dir = (target - eye).normalize();
+            let hit = spec
+                .raycast_bot(eye, dir, bot_pos, 0.0, 0.0, 100.0)
+                .expect("18m head halo hit");
+            assert_eq!(
+                hit.zone,
+                HitZone::Head,
+                "expected Head for 0.15m offset target {target:?}, got {:?}",
+                hit.zone
+            );
+        }
+
+        // Grazing ray intersecting both bottom-front jaw/head halo and upper shoulder prioritizes Head
+        let graze_dir = (Vec3::new(0.05, 1.505, -18.0) - eye).normalize();
+        let graze_hit = spec
+            .raycast_bot(eye, graze_dir, bot_pos, 0.0, 0.0, 100.0)
+            .expect("jaw/head graze");
+        assert_eq!(graze_hit.zone, HitZone::Head);
+
+        // Under-chin neck seam y = 1.49 m never misses into a dead gap
+        let neck_hit = spec
+            .raycast_bot(Vec3::new(0.0, 1.49, 0.0), Vec3::NEG_Z, bot_pos, 0.0, 0.0, 100.0)
+            .expect("neck seam hit");
+        assert!(matches!(neck_hit.zone, HitZone::Head | HitZone::Neck));
     }
 }

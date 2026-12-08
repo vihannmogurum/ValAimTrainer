@@ -251,57 +251,61 @@ pub mod theme {
             .rect_filled(rect, 0.0, scrim);
     }
 
-    const VANDAL_RECTS: &[[f32; 4]] = &[
-        [0.04, 0.34, 0.24, 0.22], // Stock
-        [0.26, 0.30, 0.34, 0.20], // Receiver
-        [0.29, 0.24, 0.26, 0.07], // Dust cover
-        [0.58, 0.33, 0.20, 0.14], // Handguard
-        [0.72, 0.20, 0.04, 0.14], // Gas block + front sight post
-        [0.78, 0.37, 0.18, 0.06], // Barrel
-        [0.92, 0.34, 0.06, 0.11], // Muzzle brake
+    const RIFLE_RECTS: &[[f32; 4]] = &[
+        [0.03, 0.35, 0.22, 0.19], // Tactical stock
+        [0.24, 0.30, 0.33, 0.19], // Marksman receiver
+        [0.27, 0.24, 0.32, 0.06], // Full Picatinny top rail
+        [0.36, 0.17, 0.08, 0.07], // Micro reflex optic
+        [0.57, 0.32, 0.21, 0.13], // Extended slim handguard
+        [0.74, 0.21, 0.03, 0.11], // Front sight post
+        [0.78, 0.36, 0.16, 0.05], // Long barrel
+        [0.93, 0.34, 0.05, 0.09], // 3-prong flash hider
+        [0.45, 0.49, 0.07, 0.29], // Straight 12-round DMR magazine
     ];
-    const VANDAL_LINES: &[[f32; 4]] = &[
-        [0.34, 0.49, 0.29, 0.78], // Pistol grip
-        [0.49, 0.48, 0.56, 0.78], // Curved AK mag upper
-        [0.56, 0.78, 0.63, 0.94], // Curved AK mag tip
-    ];
-
-    const PHANTOM_RECTS: &[[f32; 4]] = &[
-        [0.04, 0.35, 0.21, 0.20], // Stock
-        [0.24, 0.31, 0.30, 0.20], // Receiver
-        [0.32, 0.21, 0.12, 0.10], // Holo optic
-        [0.52, 0.33, 0.18, 0.14], // Handguard
-        [0.69, 0.33, 0.28, 0.12], // Elongated suppressor
-        [0.46, 0.50, 0.08, 0.34], // Straight tactical mag
-    ];
-    const PHANTOM_LINES: &[[f32; 4]] = &[
+    const RIFLE_LINES: &[[f32; 4]] = &[
         [0.31, 0.49, 0.27, 0.78], // Pistol grip
     ];
 
-    const SHERIFF_RECTS: &[[f32; 4]] = &[
-        [0.32, 0.26, 0.20, 0.24], // Cylinder bulge
-        [0.30, 0.20, 0.58, 0.15], // Heavy barrel + ventilated rib
-        [0.82, 0.14, 0.05, 0.07], // Front blade sight
-        [0.26, 0.35, 0.14, 0.14], // Frame rear
-    ];
-    const SHERIFF_LINES: &[[f32; 4]] = &[
-        [0.28, 0.44, 0.16, 0.88], // Angled revolver grip
-    ];
-
-    const OPERATOR_RECTS: &[[f32; 4]] = &[
+    const AWP_RECTS: &[[f32; 4]] = &[
         [0.02, 0.38, 0.24, 0.22], // Stock + cheek rest
         [0.24, 0.34, 0.34, 0.20], // Long receiver
         [0.31, 0.12, 0.26, 0.14], // Elevated telescopic scope tube
         [0.54, 0.10, 0.08, 0.18], // Scope objective bell
         [0.36, 0.25, 0.04, 0.10], // Rear scope ring
         [0.50, 0.25, 0.04, 0.10], // Front scope ring
-        [0.58, 0.39, 0.33, 0.08], // Long sniper barrel
+        [0.58, 0.39, 0.33, 0.08], // Heavy sniper barrel
         [0.90, 0.35, 0.08, 0.15], // Rectangular muzzle brake
-        [0.43, 0.53, 0.12, 0.22], // Magazine
+        [0.43, 0.53, 0.12, 0.22], // Box magazine
         [0.62, 0.47, 0.05, 0.15], // Bipod notch
     ];
-    const OPERATOR_LINES: &[[f32; 4]] = &[
+    const AWP_LINES: &[[f32; 4]] = &[
         [0.29, 0.52, 0.25, 0.80], // Grip
+    ];
+
+    const SCOUT_RECTS: &[[f32; 4]] = &[
+        [0.04, 0.35, 0.04, 0.22], // Buttplate
+        [0.08, 0.35, 0.18, 0.06], // Skeletonized top rail
+        [0.26, 0.33, 0.32, 0.16], // Light slim receiver
+        [0.35, 0.18, 0.20, 0.09], // Compact 2.5x optic tube
+        [0.40, 0.26, 0.03, 0.08], // Rear ring
+        [0.50, 0.26, 0.03, 0.08], // Front ring
+        [0.58, 0.37, 0.37, 0.05], // Thin long fluted barrel
+        [0.42, 0.49, 0.09, 0.13], // Flush 5-rd magazine
+    ];
+    const SCOUT_LINES: &[[f32; 4]] = &[
+        [0.08, 0.55, 0.26, 0.43], // Skeletonized lower strut
+        [0.31, 0.48, 0.26, 0.77], // Agile grip
+    ];
+
+    const KARAMBIT_LINES: &[[f32; 4]] = &[
+        [0.22, 0.58, 0.42, 0.42], // Ergonomic grip spine
+        [0.25, 0.68, 0.46, 0.52], // Grip inner swell
+        [0.42, 0.42, 0.65, 0.34], // Blade heel
+        [0.46, 0.52, 0.67, 0.46], // Blade inner belly
+        [0.65, 0.34, 0.84, 0.48], // Swept talon spine
+        [0.67, 0.46, 0.84, 0.58], // Inner silver edge curve
+        [0.84, 0.48, 0.90, 0.76], // Talon needle tip outer
+        [0.84, 0.58, 0.90, 0.76], // Talon needle tip inner
     ];
 
     /// Renders a crisp pure-vector weapon silhouette inside `rect` with zero heap allocations.
@@ -311,15 +315,30 @@ pub mod theme {
         weapon: WeaponId,
         color: Color32,
     ) {
-        let (rects, lines) = match weapon {
-            WeaponId::Vandal => (VANDAL_RECTS, VANDAL_LINES),
-            WeaponId::Phantom => (PHANTOM_RECTS, PHANTOM_LINES),
-            WeaponId::Sheriff => (SHERIFF_RECTS, SHERIFF_LINES),
-            WeaponId::Operator => (OPERATOR_RECTS, OPERATOR_LINES),
-        };
         let w = rect.width();
         let h = rect.height();
         let stroke_w = (h * 0.14).clamp(1.6, 5.0);
+        if weapon == WeaponId::Karambit {
+            let ring_c = Pos2::new(rect.left() + 0.16 * w, rect.top() + 0.68 * h);
+            let ring_r = (h * 0.19).clamp(2.2, 8.5);
+            painter.circle_stroke(ring_c, ring_r, Stroke::new((stroke_w * 0.78).max(1.4), color));
+            for &[x0, y0, x1, y1] in KARAMBIT_LINES {
+                painter.line_segment(
+                    [
+                        Pos2::new(rect.left() + x0 * w, rect.top() + y0 * h),
+                        Pos2::new(rect.left() + x1 * w, rect.top() + y1 * h),
+                    ],
+                    Stroke::new((stroke_w * 1.15).clamp(1.8, 5.5), color),
+                );
+            }
+            return;
+        }
+        let (rects, lines) = match weapon {
+            WeaponId::Rifle => (RIFLE_RECTS, RIFLE_LINES),
+            WeaponId::Awp => (AWP_RECTS, AWP_LINES),
+            WeaponId::Scout => (SCOUT_RECTS, SCOUT_LINES),
+            WeaponId::Karambit => (&[][..], &[][..]),
+        };
         for &[nx, ny, nw, nh] in rects {
             let sub = Rect::from_min_size(
                 Pos2::new(rect.left() + nx * w, rect.top() + ny * h),
@@ -408,6 +427,7 @@ pub struct GameplayPreferences {
     pub infinite_ammo_drills: bool,
     pub crosshair_preview_error: bool,
     pub crosshair_preview_move_deg: f32,
+    pub hud_scale_mult: f32,
 }
 
 impl Default for GameplayPreferences {
@@ -418,6 +438,7 @@ impl Default for GameplayPreferences {
             infinite_ammo_drills: true,
             crosshair_preview_error: false,
             crosshair_preview_move_deg: 2.0,
+            hud_scale_mult: 1.15,
         }
     }
 }
@@ -567,50 +588,64 @@ impl HudFeedbackState {
 }
 
 /// Renders the VALORANT-style Live Shooting Error Graph (Blue = Movement Error, Orange = Firing Error).
+#[must_use]
+pub fn compute_hud_scale(screen_height_px: f32, user_mult: f32) -> f32 {
+    ((screen_height_px / 1080.0).clamp(0.85, 1.50) * user_mult.clamp(0.80, 1.50)).clamp(0.75, 2.0)
+}
+
+/// Renders the VALORANT-style stacked Shooting Error telemetry widget cleanly above the weapon card.
 pub fn draw_shooting_error_hud(
     ctx: &egui::Context,
     screen_rect: Rect,
     ring: &ShootingErrorRing,
+    hud_scale_mult: f32,
 ) {
+    let s = compute_hud_scale(screen_rect.height(), hud_scale_mult);
     let painter = ctx.layer_painter(LayerId::new(Order::Foreground, Id::unique("shooting_error")));
-    let graph_w = 188.0;
-    let graph_h = 68.0;
+    let graph_w = 260.0 * s;
+    let graph_h = 88.0 * s;
+    let margin = 18.0 * s;
+    let card_clear_bottom = 132.0 * s;
     let panel = Rect::from_min_size(
-        Pos2::new(screen_rect.right() - graph_w - 16.0, screen_rect.bottom() - graph_h - 86.0),
+        Pos2::new(
+            screen_rect.right() - graph_w - margin,
+            screen_rect.bottom() - graph_h - card_clear_bottom,
+        ),
         egui::vec2(graph_w, graph_h),
     );
 
-    painter.rect_filled(panel, CornerRadius::same(6), theme::hud_pill_bg());
+    let cr = (6.0 * s).round().clamp(4.0, 12.0) as u8;
+    painter.rect_filled(panel, CornerRadius::same(cr), theme::hud_pill_bg());
     painter.rect_stroke(
         panel,
-        CornerRadius::same(6),
-        Stroke::new(1.0, theme::CARD_BORDER),
+        CornerRadius::same(cr),
+        Stroke::new((1.0 * s).max(1.0), theme::CARD_BORDER),
         egui::StrokeKind::Inside,
     );
 
     painter.text(
-        Pos2::new(panel.left() + 8.0, panel.top() + 5.0),
+        Pos2::new(panel.left() + 10.0 * s, panel.top() + 6.0 * s),
         Align2::LEFT_TOP,
         "SHOOTING ERROR",
-        FontId::proportional(9.5),
+        FontId::proportional(11.5 * s),
         theme::TEXT_MUTED,
     );
     painter.text(
-        Pos2::new(panel.right() - 8.0, panel.top() + 5.0),
+        Pos2::new(panel.right() - 10.0 * s, panel.top() + 6.0 * s),
         Align2::RIGHT_TOP,
         "MOVE / FIRE",
-        FontId::proportional(9.0),
+        FontId::proportional(11.0 * s),
         theme::TEXT_META,
     );
 
     let plot_rect = Rect::from_min_max(
-        Pos2::new(panel.left() + 8.0, panel.top() + 20.0),
-        Pos2::new(panel.right() - 8.0, panel.bottom() - 6.0),
+        Pos2::new(panel.left() + 10.0 * s, panel.top() + 24.0 * s),
+        Pos2::new(panel.right() - 10.0 * s, panel.bottom() - 8.0 * s),
     );
 
     let slots = 32usize;
     let bar_pitch = plot_rect.width() / slots as f32;
-    let bar_w = (bar_pitch - 1.5).max(2.0);
+    let bar_w = (bar_pitch - 1.5 * s).max(2.0 * s);
     let max_err_deg = 6.0_f32;
     let count = ring.len();
 
@@ -619,7 +654,7 @@ pub fn draw_shooting_error_hud(
             plot_rect.center(),
             Align2::CENTER_CENTER,
             "No shots yet",
-            FontId::proportional(10.0),
+            FontId::proportional(12.0 * s),
             theme::TEXT_META,
         );
         return;
@@ -666,7 +701,7 @@ pub fn draw_shooting_error_hud(
                 theme::TEXT_META
             };
             painter.rect_filled(
-                Rect::from_min_max(Pos2::new(x0, base_y - 2.0), Pos2::new(x1, base_y)),
+                Rect::from_min_max(Pos2::new(x0, base_y - 2.0 * s), Pos2::new(x1, base_y)),
                 0.0,
                 col,
             );
@@ -681,7 +716,9 @@ pub struct CombatHudSnapshot<'a> {
     pub max_run_mps: f32,
     pub in_deadzone: bool,
     pub show_velocity_pill: bool,
+    pub hud_scale_mult: f32,
     pub weapon: WeaponId,
+    pub primary_weapon: WeaponId,
     pub ammo: u32,
     pub mag_size: u32,
     pub infinite_ammo: bool,
@@ -703,26 +740,29 @@ fn format_stopwatch(secs: f32) -> String {
     format!("{mins:02}:{rem:04.1}")
 }
 
-/// Renders the clean minimal active HUD with animated SCORE counter, floating popups, and 80 ms scale-pop hitmarkers.
+/// Renders the competitive scaled active HUD with crisp telemetry, `[1]`/`[3]` slot pills, and zero-alloc animations.
 pub fn draw_combat_hud(
     ctx: &egui::Context,
     screen_rect: Rect,
     snap: &CombatHudSnapshot<'_>,
 ) {
+    let s = compute_hud_scale(screen_rect.height(), snap.hud_scale_mult);
     let feedback = snap.feedback;
     let painter = ctx.layer_painter(LayerId::new(Order::Foreground, Id::unique("combat_hud")));
 
-    // 0. Translucent Top-Center Pill (SCORE | PROGRESS | ACC | HS | STREAK | Meta)
-    let pill_w = 660.0;
+    // 0. Translucent Scaled Top-Center Bar (SCORE | PROGRESS | ACC | HS | STREAK | Mode · FPS)
+    let pill_w = (760.0 * s).min((screen_rect.width() - 32.0).max(480.0));
+    let bar_h = 50.0 * s;
     let top_bar = Rect::from_center_size(
-        Pos2::new(screen_rect.center().x, 26.0),
-        egui::vec2(pill_w, 34.0),
+        Pos2::new(screen_rect.center().x, 12.0 * s + bar_h * 0.5),
+        egui::vec2(pill_w, bar_h),
     );
-    painter.rect_filled(top_bar, CornerRadius::same(8), theme::hud_pill_bg());
+    let bar_cr = (8.0 * s).round().clamp(6.0, 14.0) as u8;
+    painter.rect_filled(top_bar, CornerRadius::same(bar_cr), theme::hud_pill_bg());
     painter.rect_stroke(
         top_bar,
-        CornerRadius::same(8),
-        Stroke::new(1.0, theme::CARD_BORDER),
+        CornerRadius::same(bar_cr),
+        Stroke::new((1.0 * s).max(1.0), theme::CARD_BORDER),
         egui::StrokeKind::Inside,
     );
 
@@ -762,52 +802,52 @@ pub fn draw_combat_hud(
     };
 
     let y_mid = top_bar.center().y;
-    let x0 = top_bar.left() + 18.0;
+    let bw = top_bar.width();
 
     painter.text(
-        Pos2::new(x0, y_mid),
+        Pos2::new(top_bar.left() + 0.024 * bw, y_mid),
         Align2::LEFT_CENTER,
         format!("SCORE {}", theme::format_commas_i32(anim_score)),
-        FontId::new(13.0, FontFamily::Monospace),
+        FontId::new(20.0 * s, FontFamily::Monospace),
         theme::TEXT_PRIMARY,
     );
     painter.text(
-        Pos2::new(top_bar.left() + 168.0, y_mid),
+        Pos2::new(top_bar.left() + 0.275 * bw, y_mid),
         Align2::LEFT_CENTER,
         progress_str,
-        FontId::new(12.5, FontFamily::Monospace),
+        FontId::new(18.5 * s, FontFamily::Monospace),
         progress_col,
     );
     painter.text(
-        Pos2::new(top_bar.left() + 340.0, y_mid),
+        Pos2::new(top_bar.left() + 0.515 * bw, y_mid),
         Align2::LEFT_CENTER,
         format!("ACC {:.0}%", snap.metrics.accuracy_pct()),
-        FontId::new(12.0, FontFamily::Monospace),
+        FontId::new(14.5 * s, FontFamily::Monospace),
         theme::TEXT_MUTED,
     );
     painter.text(
-        Pos2::new(top_bar.left() + 422.0, y_mid),
+        Pos2::new(top_bar.left() + 0.630 * bw, y_mid),
         Align2::LEFT_CENTER,
         format!("HS {:.0}%", snap.metrics.headshot_pct()),
-        FontId::new(12.0, FontFamily::Monospace),
+        FontId::new(14.5 * s, FontFamily::Monospace),
         theme::TEXT_MUTED,
     );
     painter.text(
-        Pos2::new(top_bar.left() + 498.0, y_mid),
+        Pos2::new(top_bar.left() + 0.735 * bw, y_mid),
         Align2::LEFT_CENTER,
-        format!("STREAK x{}", snap.metrics.streak),
-        FontId::new(12.0, FontFamily::Monospace),
+        format!("x{}", snap.metrics.streak),
+        FontId::new(14.5 * s, FontFamily::Monospace),
         streak_col,
     );
     painter.text(
-        Pos2::new(top_bar.right() - 14.0, y_mid),
+        Pos2::new(top_bar.right() - 0.020 * bw, y_mid),
         Align2::RIGHT_CENTER,
         format!("{} · {:.0}", snap.bot_mode.label(), snap.fps),
-        FontId::new(11.0, FontFamily::Monospace),
+        FontId::new(13.0 * s, FontFamily::Monospace),
         theme::TEXT_META,
     );
 
-    // 0b. Floating Score Delta Popups beneath Top Pill (18px drift over 0.60 s, fixed [ScorePopup; 8])
+    // 0b. Floating Score Delta Popups beneath Top Pill
     for (idx, popup) in feedback.score_popups.iter().enumerate() {
         if !popup.active {
             continue;
@@ -815,8 +855,8 @@ pub fn draw_combat_hud(
         let progress = 1.0 - (popup.ttl_sec / 0.60).clamp(0.0, 1.0);
         let ease = theme::ease_out_cubic(progress);
         let alpha_scale = (1.0 - progress * progress).clamp(0.0, 1.0);
-        let base_y = top_bar.bottom() + 20.0 - 18.0 * ease;
-        let lateral = ((idx % 3) as f32 - 1.0) * 14.0;
+        let base_y = top_bar.bottom() + 24.0 * s - 20.0 * s * ease;
+        let lateral = ((idx % 3) as f32 - 1.0) * 16.0 * s;
         let (tag, col) = match popup.kind {
             ScoreEventKind::KillHeadshot => ("HS", theme::ACCENT_MINT),
             ScoreEventKind::KillDeadzone => ("DZ", theme::ACCENT_MINT),
@@ -827,10 +867,10 @@ pub fn draw_combat_hud(
         };
         let sign = if popup.delta > 0 { "+" } else { "" };
         painter.text(
-            Pos2::new(top_bar.left() + 72.0 + lateral, base_y),
+            Pos2::new(top_bar.left() + 0.11 * bw + lateral, base_y),
             Align2::CENTER_CENTER,
             format!("{sign}{} {tag}", theme::format_commas_i32(popup.delta)),
-            FontId::new(12.5, FontFamily::Monospace),
+            FontId::new(14.5 * s, FontFamily::Monospace),
             theme::scale_alpha(col, alpha_scale),
         );
     }
@@ -839,7 +879,7 @@ pub fn draw_combat_hud(
     if feedback.hitmarker_timer_sec > 0.0 {
         let elapsed = (feedback.hitmarker_duration_sec - feedback.hitmarker_timer_sec).max(0.0);
         let pop_t = ((0.08 - elapsed) / 0.08).clamp(0.0, 1.0);
-        let scale = 1.0 + 0.28 * pop_t;
+        let scale = (1.0 + 0.28 * pop_t) * s;
         let fade = (feedback.hitmarker_timer_sec / feedback.hitmarker_duration_sec.max(0.01)).clamp(0.0, 1.0);
         let c = screen_rect.center();
         let col = theme::scale_alpha(
@@ -850,7 +890,7 @@ pub fn draw_combat_hud(
             },
             fade,
         );
-        let stroke = Stroke::new(if feedback.hitmarker_headshot { 2.4 } else { 1.6 }, col);
+        let stroke = Stroke::new((if feedback.hitmarker_headshot { 2.4 } else { 1.6 }) * s, col);
         let inner = 5.5 * scale;
         let outer = (if feedback.hitmarker_headshot { 14.5 } else { 11.0 }) * scale;
         for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
@@ -866,19 +906,20 @@ pub fn draw_combat_hud(
             painter.circle_stroke(
                 c,
                 15.0 * scale,
-                Stroke::new(1.2, theme::scale_alpha(theme::ACCENT_AMBER, fade)),
+                Stroke::new(1.2 * s, theme::scale_alpha(theme::ACCENT_AMBER, fade)),
             );
         }
     }
 
-    // 2. Toggleable Live Velocity / Deadzone Pill (bottom-center)
+    // 2. Toggleable Live Velocity / Deadzone Indicator (bottom-center)
     if snap.show_velocity_pill {
-        let gauge_w = 216.0;
-        let gauge_h = 6.0;
+        let gauge_w = 276.0 * s;
+        let gauge_h = 9.0 * s;
         let gx = screen_rect.center().x - gauge_w * 0.5;
-        let gy = screen_rect.bottom() - 28.0;
+        let gy = screen_rect.bottom() - 32.0 * s;
+        let g_cr = (4.0 * s).round().clamp(2.0, 8.0) as u8;
         let gauge_rect = Rect::from_min_size(Pos2::new(gx, gy), egui::vec2(gauge_w, gauge_h));
-        painter.rect_filled(gauge_rect, CornerRadius::same(3), theme::hud_pill_bg());
+        painter.rect_filled(gauge_rect, CornerRadius::same(g_cr), theme::hud_pill_bg());
 
         let fill_frac = (snap.speed_mps / snap.max_run_mps.max(0.1)).clamp(0.0, 1.0);
         let fill_col = if snap.in_deadzone {
@@ -891,74 +932,121 @@ pub fn draw_combat_hud(
                 Pos2::new(gx, gy),
                 egui::vec2(gauge_w * fill_frac, gauge_h),
             ),
-            CornerRadius::same(3),
+            CornerRadius::same(g_cr),
             fill_col,
         );
         let dz_x = gx + gauge_w * (snap.deadzone_mps / snap.max_run_mps.max(0.1)).clamp(0.0, 1.0);
         painter.line_segment(
-            [Pos2::new(dz_x, gy - 2.0), Pos2::new(dz_x, gy + gauge_h + 2.0)],
-            Stroke::new(1.5, theme::TEXT_PRIMARY),
+            [Pos2::new(dz_x, gy - 3.0 * s), Pos2::new(dz_x, gy + gauge_h + 3.0 * s)],
+            Stroke::new((1.8 * s).max(1.2), theme::TEXT_PRIMARY),
         );
         painter.text(
-            Pos2::new(screen_rect.center().x, gy - 5.0),
+            Pos2::new(screen_rect.center().x, gy - 6.0 * s),
             Align2::CENTER_BOTTOM,
             if snap.in_deadzone {
                 "DEADZONE"
             } else {
                 "MOVING"
             },
-            FontId::new(10.0, FontFamily::Monospace),
+            FontId::new(13.5 * s, FontFamily::Monospace),
             fill_col,
         );
     }
 
-    // 3. Weapon Silhouette, Ammo & Bolt/Reload Readiness Strip (bottom-right)
+    // 3. Scaled Weapon Silhouette Card & Tactical `[1]` / `[3]` Slot Pills (bottom-right)
+    let margin = 18.0 * s;
+    let card_w = 260.0 * s;
+    let card_h = 102.0 * s;
     let w_panel = Rect::from_min_size(
-        Pos2::new(screen_rect.right() - 252.0, screen_rect.bottom() - 82.0),
-        egui::vec2(236.0, 66.0),
+        Pos2::new(screen_rect.right() - card_w - margin, screen_rect.bottom() - card_h - margin),
+        egui::vec2(card_w, card_h),
     );
-    painter.rect_filled(w_panel, CornerRadius::same(8), theme::hud_pill_bg());
+    painter.rect_filled(w_panel, CornerRadius::same(bar_cr), theme::hud_pill_bg());
     painter.rect_stroke(
         w_panel,
-        CornerRadius::same(8),
-        Stroke::new(1.0, theme::CARD_BORDER),
+        CornerRadius::same(bar_cr),
+        Stroke::new((1.0 * s).max(1.0), theme::CARD_BORDER),
         egui::StrokeKind::Inside,
     );
+
+    // Tactical slot pills along top of weapon card
+    let pill_h = 22.0 * s;
+    let gap = 6.0 * s;
+    let slot_w = (card_w - 20.0 * s - gap) * 0.5;
+    let slots = [
+        (1_u8, snap.primary_weapon.name(), snap.weapon != WeaponId::Karambit),
+        (3_u8, "Karambit", snap.weapon == WeaponId::Karambit),
+    ];
+    for (idx, (num, slot_label, active_slot)) in slots.into_iter().enumerate() {
+        let sx = w_panel.left() + 10.0 * s + idx as f32 * (slot_w + gap);
+        let sy = w_panel.top() + 8.0 * s;
+        let srect = Rect::from_min_size(Pos2::new(sx, sy), egui::vec2(slot_w, pill_h));
+        let p_cr = (4.0 * s).round().clamp(3.0, 8.0) as u8;
+        painter.rect_filled(
+            srect,
+            CornerRadius::same(p_cr),
+            if active_slot {
+                theme::SEL_BG
+            } else {
+                theme::CTRL_IDLE_BG
+            },
+        );
+        if active_slot {
+            painter.rect_filled(
+                Rect::from_min_size(
+                    Pos2::new(srect.left() + 4.0 * s, srect.bottom() - 2.2 * s),
+                    egui::vec2(srect.width() - 8.0 * s, 2.2 * s),
+                ),
+                CornerRadius::same(1),
+                theme::ACCENT_RED,
+            );
+        }
+        painter.text(
+            srect.center(),
+            Align2::CENTER_CENTER,
+            format!("[{num}] {slot_label}"),
+            FontId::new(11.5 * s, FontFamily::Monospace),
+            if active_slot {
+                theme::TEXT_PRIMARY
+            } else {
+                theme::TEXT_MUTED
+            },
+        );
+    }
+
     let icon_rect = Rect::from_min_size(
-        Pos2::new(w_panel.left() + 12.0, w_panel.top() + 10.0),
-        egui::vec2(96.0, 30.0),
+        Pos2::new(w_panel.left() + 12.0 * s, w_panel.top() + 36.0 * s),
+        egui::vec2(128.0 * s, 38.0 * s),
     );
     theme::draw_weapon_silhouette(&painter, icon_rect, snap.weapon, theme::TEXT_PRIMARY);
     painter.text(
-        Pos2::new(w_panel.left() + 12.0, w_panel.bottom() - 13.0),
+        Pos2::new(w_panel.left() + 12.0 * s, w_panel.bottom() - 11.0 * s),
         Align2::LEFT_BOTTOM,
         format!("{} · {}", snap.weapon.name(), snap.armor_rule.label()),
-        FontId::new(10.0, FontFamily::Proportional),
+        FontId::new(11.5 * s, FontFamily::Proportional),
         theme::TEXT_MUTED,
     );
-    let ammo_label = if snap.reloading {
-        "RELOAD".to_owned()
+    let (ammo_label, ammo_col) = if snap.weapon == WeaponId::Karambit {
+        ("MELEE".to_owned(), Color32::from_rgb(192, 132, 252))
+    } else if snap.reloading {
+        ("RELOAD".to_owned(), theme::ACCENT_AMBER)
     } else if snap.infinite_ammo {
-        format!("{} / INF", snap.ammo)
+        (format!("{} / INF", snap.ammo), theme::ACCENT_MINT)
     } else {
-        format!("{} / {}", snap.ammo, snap.mag_size)
+        (format!("{} / {}", snap.ammo, snap.mag_size), theme::ACCENT_MINT)
     };
     painter.text(
-        Pos2::new(w_panel.right() - 12.0, w_panel.center().y - 3.0),
+        Pos2::new(w_panel.right() - 12.0 * s, w_panel.top() + 56.0 * s),
         Align2::RIGHT_CENTER,
         ammo_label,
-        FontId::new(18.0, FontFamily::Monospace),
-        if snap.reloading {
-            theme::ACCENT_AMBER
-        } else {
-            theme::ACCENT_MINT
-        },
+        FontId::new(26.0 * s, FontFamily::Monospace),
+        ammo_col,
     );
 
     if let Some(frac) = snap.reload_progress.or(snap.bolt_ready_fraction) {
         let bar_rect = Rect::from_min_size(
-            Pos2::new(w_panel.left() + 10.0, w_panel.bottom() - 8.0),
-            egui::vec2(w_panel.width() - 20.0, 3.0),
+            Pos2::new(w_panel.left() + 10.0 * s, w_panel.bottom() - 7.0 * s),
+            egui::vec2(w_panel.width() - 20.0 * s, 3.5 * s),
         );
         painter.rect_filled(bar_rect, CornerRadius::same(2), theme::CTRL_IDLE_BG);
         let ready = snap.reload_progress.is_none() && frac >= 0.999;
@@ -970,54 +1058,58 @@ pub fn draw_combat_hud(
         painter.rect_filled(
             Rect::from_min_size(
                 bar_rect.min,
-                egui::vec2(bar_rect.width() * frac.clamp(0.0, 1.0), 3.0),
+                egui::vec2(bar_rect.width() * frac.clamp(0.0, 1.0), 3.5 * s),
             ),
             CornerRadius::same(2),
             fill_col,
         );
     }
 
-    // 4. Subtle Kill-Banner Emblem with 80 ms scale-pop + fade
+    // 4. Scaled Kill-Banner Emblem (~56 px diameter at 1080p)
     if feedback.kill_banner_timer_sec > 0.0 {
         let elapsed = (feedback.kill_banner_duration_sec - feedback.kill_banner_timer_sec).max(0.0);
         let pop_t = ((0.08 - elapsed) / 0.08).clamp(0.0, 1.0);
-        let scale = 1.0 + 0.25 * pop_t;
-        let cy = screen_rect.bottom() - 98.0;
+        let scale = (1.0 + 0.25 * pop_t) * s;
+        let cy = screen_rect.bottom() - 118.0 * s;
         let cx = screen_rect.center().x;
         let fade = (feedback.kill_banner_timer_sec / 0.35).clamp(0.0, 1.0);
         let emblem_col = theme::scale_alpha(theme::ACCENT_RED, fade);
+        let r = 22.0 * scale;
         painter.circle_filled(
             Pos2::new(cx, cy),
-            13.0 * scale,
+            r,
             theme::scale_alpha(theme::CARD_BG, fade * 0.92),
         );
-        painter.circle_stroke(Pos2::new(cx, cy), 13.0 * scale, Stroke::new(1.8, emblem_col));
+        painter.circle_stroke(Pos2::new(cx, cy), r, Stroke::new(2.2 * s, emblem_col));
         let pips = feedback.multi_kill_count.max(1);
         for p in 0..pips {
-            let offset = (p as f32 - (pips as f32 - 1.0) * 0.5) * 8.0;
-            painter.circle_filled(Pos2::new(cx + offset, cy + 19.0), 2.5, emblem_col);
+            let offset = (p as f32 - (pips as f32 - 1.0) * 0.5) * 10.0 * s;
+            painter.circle_filled(Pos2::new(cx + offset, cy + r + 8.0 * s), 3.5 * s, emblem_col);
         }
     }
 
-    // 5. Top-Right Kill Feed (mini 38x14 vector weapon silhouette + HS vector icon + tag)
+    // 5. Scaled Top-Right Kill Feed
     for (idx, slot) in feedback.kill_feed.iter().enumerate() {
         let Some(item) = slot else {
             continue;
         };
         let fade = (item.ttl_sec / 0.45).clamp(0.0, 1.0);
-        let y = 16.0 + idx as f32 * 24.0;
+        let y = margin + idx as f32 * (30.0 * s);
+        let feed_w = 196.0 * s;
+        let feed_h = 25.0 * s;
         let rect = Rect::from_min_size(
-            Pos2::new(screen_rect.right() - 166.0, y),
-            egui::vec2(150.0, 20.0),
+            Pos2::new(screen_rect.right() - feed_w - margin, y),
+            egui::vec2(feed_w, feed_h),
         );
+        let f_cr = (4.0 * s).round().clamp(3.0, 8.0) as u8;
         painter.rect_filled(
             rect,
-            CornerRadius::same(4),
+            CornerRadius::same(f_cr),
             theme::scale_alpha(theme::hud_pill_bg(), fade),
         );
         let w_icon_rect = Rect::from_min_size(
-            Pos2::new(rect.left() + 8.0, rect.center().y - 7.0),
-            egui::vec2(38.0, 14.0),
+            Pos2::new(rect.left() + 8.0 * s, rect.center().y - 7.5 * s),
+            egui::vec2(46.0 * s, 15.0 * s),
         );
         theme::draw_weapon_silhouette(
             &painter,
@@ -1036,18 +1128,18 @@ pub fn draw_combat_hud(
         if item.headshot {
             theme::draw_headshot_icon(
                 &painter,
-                Pos2::new(rect.left() + 62.0, rect.center().y),
-                5.0,
+                Pos2::new(rect.left() + 72.0 * s, rect.center().y),
+                6.0 * s,
                 col,
             );
         } else {
-            painter.circle_filled(Pos2::new(rect.left() + 62.0, rect.center().y), 3.0, col);
+            painter.circle_filled(Pos2::new(rect.left() + 72.0 * s, rect.center().y), 3.5 * s, col);
         }
         painter.text(
-            Pos2::new(rect.right() - 10.0, rect.center().y),
+            Pos2::new(rect.right() - 10.0 * s, rect.center().y),
             Align2::RIGHT_CENTER,
             format!("#{}", item.bot_index),
-            FontId::new(11.0, FontFamily::Monospace),
+            FontId::new(14.0 * s, FontFamily::Monospace),
             col,
         );
     }
@@ -1653,14 +1745,13 @@ pub fn draw_main_menu(ctx: &egui::Context, state: &mut MainMenuMut<'_>) -> MenuF
                                                         .color(theme::TEXT_META),
                                                 );
                                                 let weapons = [
-                                                    (WeaponId::Vandal, "Vandal"),
-                                                    (WeaponId::Phantom, "Phantom"),
-                                                    (WeaponId::Sheriff, "Sheriff"),
-                                                    (WeaponId::Operator, "Op"),
+                                                    (WeaponId::Rifle, "Rifle"),
+                                                    (WeaponId::Awp, "AWP"),
+                                                    (WeaponId::Scout, "Scout"),
                                                 ];
                                                 let gap = 6.0_f32;
                                                 let avail_w = ui.available_width().max(120.0);
-                                                let cell_w = ((avail_w - gap * 3.0) / 4.0).max(40.0);
+                                                let cell_w = ((avail_w - gap * 2.0) / 3.0).max(52.0);
                                                 ui.horizontal(|ui| {
                                                     ui.spacing_mut().item_spacing.x = gap;
                                                     for (idx, &(w_id, label)) in weapons.iter().enumerate() {
@@ -2503,15 +2594,15 @@ pub fn draw_settings_screen(ctx: &egui::Context, state: &mut SettingsMenuMut<'_>
                         ui.label(egui::RichText::new("WEAPON & DRILL BEHAVIOR").size(11.0).strong().color(theme::TEXT_META));
                         ui.checkbox(
                             &mut state.prefs.operator_auto_rescope,
-                            "Operator Auto-Rescope after Shot (VALORANT Default: ON)",
+                            "Sniper Auto-Rescope after Shot (AWP / Scout — Default: ON)",
                         );
                         ui.checkbox(
                             &mut state.prefs.operator_hold_to_scope,
-                            "Operator Hold-to-Scope (Right Mouse Held)",
+                            "Sniper Hold-to-Scope (Right Mouse Held)",
                         );
                         ui.checkbox(
                             &mut state.prefs.infinite_ammo_drills,
-                            "Infinite Ammo in Drills (Disable for 5-round Operator reload cadence)",
+                            "Infinite Ammo in Drills (Disable for magazine reload cadence)",
                         );
                     }
                     SettingsTab::Crosshair => {
@@ -2581,6 +2672,7 @@ pub fn draw_settings_screen(ctx: &egui::Context, state: &mut SettingsMenuMut<'_>
                                 firing_error_deg: 0.0,
                                 is_ads: false,
                                 is_sniper_scoped: false,
+                                scope_alpha: 0.0,
                                 pixels_per_degree: 14.0,
                             },
                         );
@@ -2661,7 +2753,14 @@ pub fn draw_settings_screen(ctx: &egui::Context, state: &mut SettingsMenuMut<'_>
                         ui.checkbox(&mut g.show_viewmodel, "Show First-Person Weapon Viewmodel");
                         ui.checkbox(&mut g.left_handed_viewmodel, "Left-Handed Viewmodel");
                         ui.checkbox(&mut g.show_velocity_pill, "Show Live Velocity / Deadzone Indicator in HUD");
-                        ui.checkbox(&mut g.camera_shake_enabled, "Subtle Reload Camera Shake");
+                        ui.checkbox(&mut g.camera_shake_enabled, "Subtle Reload & Bolt Camera Shake");
+                        ui.add_space(4.0);
+                        ui.add(
+                            egui::Slider::new(&mut state.prefs.hud_scale_mult, 0.80..=1.50)
+                                .text("HUD Scale")
+                                .suffix("x")
+                                .fixed_decimals(2),
+                        );
                         if *g != prev_g {
                             state.graphics_changed = true;
                         }
@@ -2686,11 +2785,18 @@ pub fn draw_settings_screen(ctx: &egui::Context, state: &mut SettingsMenuMut<'_>
                             .color(theme::TEXT_MUTED),
                         );
                         ui.horizontal(|ui| {
-                            if theme::subtle_button(ui, "aud_shot", "Test Shot", egui::vec2(104.0, 30.0)) {
+                            if theme::subtle_button(ui, "aud_shot", "Test Shot", egui::vec2(100.0, 30.0)) {
                                 state.test_audio_clip = Some(SoundClipId::from_weapon(state.preview_weapon));
                             }
-                            if theme::subtle_button(ui, "aud_bolt", "Test Bolt", egui::vec2(104.0, 30.0)) {
-                                state.test_audio_clip = Some(SoundClipId::OperatorBolt);
+                            if theme::subtle_button(ui, "aud_bolt", "Test Bolt", egui::vec2(100.0, 30.0)) {
+                                state.test_audio_clip = Some(if state.preview_weapon == WeaponId::Scout {
+                                    SoundClipId::ScoutBolt
+                                } else {
+                                    SoundClipId::AwpBolt
+                                });
+                            }
+                            if theme::subtle_button(ui, "aud_kar", "Test Karambit", egui::vec2(114.0, 30.0)) {
+                                state.test_audio_clip = Some(SoundClipId::KarambitDraw);
                             }
                             if theme::subtle_button(ui, "aud_hs", "Test HS Ding", egui::vec2(114.0, 30.0)) {
                                 state.test_audio_clip = Some(SoundClipId::HeadshotDing);

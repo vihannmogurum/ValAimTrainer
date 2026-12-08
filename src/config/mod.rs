@@ -107,6 +107,7 @@ pub struct AgentConfig {
     pub collision_radius_m: CitedValue,
     pub head_center_height_m: CitedValue,
     pub head_radius_m: CitedValue,
+    pub head_visual_radius_m: CitedValue,
     pub neck_center_height_m: CitedValue,
     pub neck_radius_m: CitedValue,
     pub torso_bottom_m: CitedValue,
@@ -115,6 +116,7 @@ pub struct AgentConfig {
     pub leg_top_m: CitedValue,
     pub leg_bottom_m: CitedValue,
     pub leg_radius_m: CitedValue,
+    pub arm_radius_m: CitedValue,
     pub crouch_head_offset_m: CitedValue,
 }
 
@@ -223,10 +225,10 @@ impl WeaponConfig {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WeaponsConfig {
-    pub vandal: WeaponConfig,
-    pub phantom: WeaponConfig,
-    pub sheriff: WeaponConfig,
-    pub operator: WeaponConfig,
+    pub rifle: WeaponConfig,
+    pub awp: WeaponConfig,
+    pub scout: WeaponConfig,
+    pub karambit: WeaponConfig,
 }
 
 /// Complete single-source-of-truth configuration loaded from `config/game_config.json`.
@@ -304,6 +306,9 @@ impl GameConfig {
             .head_radius_m
             .validate_positive("agent.head_radius_m")?;
         self.agent
+            .head_visual_radius_m
+            .validate_positive("agent.head_visual_radius_m")?;
+        self.agent
             .neck_center_height_m
             .validate_positive("agent.neck_center_height_m")?;
         self.agent
@@ -325,6 +330,9 @@ impl GameConfig {
         self.agent
             .leg_radius_m
             .validate_positive("agent.leg_radius_m")?;
+        self.agent
+            .arm_radius_m
+            .validate_positive("agent.arm_radius_m")?;
         self.agent
             .crouch_head_offset_m
             .validate_finite("agent.crouch_head_offset_m")?;
@@ -369,10 +377,10 @@ impl GameConfig {
             .tagging_duration_sec
             .validate_positive("movement.tagging_duration_sec")?;
 
-        self.weapons.vandal.validate("weapons.vandal")?;
-        self.weapons.phantom.validate("weapons.phantom")?;
-        self.weapons.sheriff.validate("weapons.sheriff")?;
-        self.weapons.operator.validate("weapons.operator")?;
+        self.weapons.rifle.validate("weapons.rifle")?;
+        self.weapons.awp.validate("weapons.awp")?;
+        self.weapons.scout.validate("weapons.scout")?;
+        self.weapons.karambit.validate("weapons.karambit")?;
         Ok(())
     }
 }

@@ -212,7 +212,7 @@ impl App {
         let mut session = DrillSession::new(
             drill_kind,
             rank_tier,
-            WeaponId::Vandal,
+            WeaponId::Rifle,
             ArmorRule::Standard150,
             peeker_latency_ms,
             0.0,
@@ -551,7 +551,7 @@ impl App {
                             drill: self.drill_kind,
                             goal: self.session.goal,
                             bot_mode: self.session.bot_movement_mode,
-                            weapon: self.session.weapon.active,
+                            weapon: self.session.weapon.primary_weapon,
                         },
                         &mut report,
                     ) {
@@ -586,9 +586,17 @@ impl App {
         let eye_pos =
             self.session.player.pos + Vec3::new(0.0, self.session.player.eye_height_m, 0.0);
 
+        let prev_weapon = self.session.weapon.active;
         let ev = self
             .session
             .step_tick(tick_input, self.camera.yaw_deg, basis, &self.game_config);
+        if self.session.weapon.active != prev_weapon && self.session.weapon.active == WeaponId::Karambit
+        {
+            self.audio.trigger(SoundClipId::KarambitDraw, 0.78);
+        }
+        if ev.melee_slash {
+            self.audio.trigger(SoundClipId::KarambitSlash, 0.80);
+        }
         self.telemetry.record_tick(
             &self.session,
             self.camera.yaw_deg,
@@ -624,8 +632,10 @@ impl App {
                 }
             } else {
                 self.audio.trigger(SoundClipId::from_weapon(ev.weapon), 0.72);
-                if ev.weapon == WeaponId::Operator {
-                    self.audio.trigger(SoundClipId::OperatorBolt, 0.74);
+                match ev.weapon {
+                    WeaponId::Awp => self.audio.trigger(SoundClipId::AwpBolt, 0.74),
+                    WeaponId::Scout => self.audio.trigger(SoundClipId::ScoutBolt, 0.72),
+                    _ => {}
                 }
 
                 if ev.hit {
@@ -949,9 +959,10 @@ impl ApplicationHandler for App {
                     } else {
                         self.last_reload_audio_t = None;
                     }
-                    let (shake_pitch, shake_roll) = self.camera_shake.step(
+                    let (shake_pitch, shake_roll) = self.camera_shake.step_with_tactical(
                         dt_sec,
                         reload_prog_live,
+                        self.session.weapon.bolt_progress(),
                         self.graphics.camera_shake_enabled,
                     );
                     let eye = self.session.player.interpolated_eye_pos(alpha);
@@ -1123,7 +1134,7 @@ impl ApplicationHandler for App {
                 let supports_2x = render_ctx.supports_msaa_2x;
                 let supports_4x = render_ctx.supports_msaa_4x;
 
-                let mut active_w = self.session.weapon.active;
+                let mut active_w = self.session.weapon.primary_weapon;
                 let mut weapon_switched = false;
                 let mut graphics_changed = false;
                 let mut audio_changed = false;
@@ -1161,6 +1172,7 @@ impl ApplicationHandler for App {
                                     firing_error_deg: self.session.weapon.firing_error_deg,
                                     is_ads: self.session.weapon.is_ads(),
                                     is_sniper_scoped: self.session.weapon.is_sniper_scoped(),
+                                    scope_alpha: self.session.weapon.scope_overlay_alpha(),
                                     pixels_per_degree: (screen_w / hfov_deg as f32),
                                 },
                             );
@@ -1168,6 +1180,7 @@ impl ApplicationHandler for App {
                                 ui.ctx(),
                                 screen_rect,
                                 &self.session.weapon.error_ring,
+                                self.prefs.hud_scale_mult,
                             );
                             ui::draw_combat_hud(
                                 ui.ctx(),
@@ -1178,7 +1191,9 @@ impl ApplicationHandler for App {
                                     max_run_mps: max_run,
                                     in_deadzone,
                                     show_velocity_pill: self.graphics.show_velocity_pill,
+                                    hud_scale_mult: self.prefs.hud_scale_mult,
                                     weapon: self.session.weapon.active,
+                                    primary_weapon: self.session.weapon.primary_weapon,
                                     ammo: self.session.weapon.ammo,
                                     mag_size: self
                                         .session
@@ -1200,15 +1215,22 @@ impl ApplicationHandler for App {
                                 },
                             );
                             if self.session.deadzone_warning_timer_sec > 0.0 {
+                                let warn_s = ui::compute_hud_scale(
+                                    screen_rect.height(),
+                                    self.prefs.hud_scale_mult,
+                                );
                                 let warn_p = ui.ctx().layer_painter(egui::LayerId::new(
                                     egui::Order::Foreground,
                                     egui::Id::unique("dz_warn"),
                                 ));
                                 warn_p.text(
-                                    egui::pos2(screen_rect.center().x, screen_rect.bottom() - 62.0),
+                                    egui::pos2(
+                                        screen_rect.center().x,
+                                        screen_rect.bottom() - 68.0 * warn_s,
+                                    ),
                                     egui::Align2::CENTER_BOTTOM,
                                     "COUNTER-STRAFE INTO DEADZONE (<27.5% SPEED)",
-                                    egui::FontId::proportional(12.5),
+                                    egui::FontId::proportional(13.5 * warn_s),
                                     egui::Color32::from_rgb(255, 100, 90),
                                 );
                             }
